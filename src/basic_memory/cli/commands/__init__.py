@@ -22,7 +22,6 @@ from . import (
     prune,
     config,
     schema,
-    update,
     wiki,
     workspace,
 )
@@ -46,7 +45,6 @@ __all__ = [
     "prune",
     "config",
     "schema",
-    "update",
     "wiki",
     "workspace",
     "man",

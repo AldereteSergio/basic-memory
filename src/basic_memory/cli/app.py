@@ -8,7 +8,6 @@ from typing import Optional  # noqa: E402
 
 import typer  # noqa: E402
 
-from basic_memory.cli.auto_update import maybe_run_periodic_auto_update  # noqa: E402
 from basic_memory.cli.container import CliContainer, set_container  # noqa: E402
 from basic_memory.cli.promo import maybe_show_cloud_promo, maybe_show_init_line  # noqa: E402
 from basic_memory.config import init_cli_logging  # noqa: E402
@@ -45,7 +44,6 @@ SKIP_INIT_COMMANDS = frozenset(
         "reset",
         "reindex",
         "prune",
-        "update",
         "wiki",
         "workspace",
         # POSIX read verbs (#1404): API-hitting commands that initialize via
@@ -159,7 +157,6 @@ def app_callback(
     # Outcome: command output remains primary, with optional follow-up notices afterwards.
     def _post_command_messages() -> None:
         maybe_show_cloud_promo(ctx.invoked_subcommand)
-        maybe_run_periodic_auto_update(ctx.invoked_subcommand)
 
     ctx.call_on_close(_post_command_messages)
 
