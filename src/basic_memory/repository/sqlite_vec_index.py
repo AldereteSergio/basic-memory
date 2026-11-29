@@ -7,7 +7,7 @@ import json
 from collections.abc import Sequence
 
 from loguru import logger
-from opentelemetry import trace
+from basic_memory.telemetry import trace
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError as SAOperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker

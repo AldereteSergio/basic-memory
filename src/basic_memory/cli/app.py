@@ -11,7 +11,7 @@ import typer  # noqa: E402
 from basic_memory.cli.container import CliContainer, set_container  # noqa: E402
 from basic_memory.cli.promo import maybe_show_cloud_promo, maybe_show_init_line  # noqa: E402
 from basic_memory.config import init_cli_logging  # noqa: E402
-import logfire  # noqa: E402
+from basic_memory import telemetry as logfire  # noqa: E402
 
 
 def version_callback(value: bool) -> None:

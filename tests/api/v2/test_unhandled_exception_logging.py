@@ -29,7 +29,6 @@ def production_sinks(monkeypatch, tmp_path):
     """
     monkeypatch.setenv("BASIC_MEMORY_ENV", "dev")
     monkeypatch.setenv("BASIC_MEMORY_CONFIG_DIR", str(tmp_path))
-    monkeypatch.setattr(utils.telemetry, "get_logfire_handler", lambda: None)
     utils.setup_logging(log_to_file=True, log_to_stdout=True)
     # setup_logging writes a per-process file on Windows, where an open log cannot be
     # renamed for rotation while another process holds it.
@@ -71,34 +70,6 @@ def test_a_logged_traceback_does_not_repr_frame_values(production_sinks):
     assert "Traceback" in text and "RuntimeError: boom" in text
 
 
-def test_the_logfire_sink_does_not_repr_frame_values(monkeypatch):
-    """The Logfire sink is added from logfire.loguru_handler(), which sets no diagnose."""
-    shipped: list[str] = []
-    monkeypatch.setenv("BASIC_MEMORY_ENV", "dev")
-    # Same shape as logfire.loguru_handler(): a sink and a bare message format.
-    monkeypatch.setattr(
-        utils.telemetry,
-        "get_logfire_handler",
-        lambda: {"sink": shipped.append, "format": "{message}"},
-    )
-    utils.setup_logging()
-    try:
-        _CountedRepr.reprs = 0
-
-        def fails(value):
-            raise RuntimeError(f"boom {id(value)}")
-
-        held = _CountedRepr()
-        try:
-            fails(held)
-        except RuntimeError:
-            logger.exception("unhandled")
-    finally:
-        monkeypatch.setenv("BASIC_MEMORY_ENV", "test")
-        utils.setup_logging()
-
-    assert _CountedRepr.reprs == 0
-    assert any("RuntimeError: boom" in message for message in shipped)
 
 
 @pytest.mark.asyncio

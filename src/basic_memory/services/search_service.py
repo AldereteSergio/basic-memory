@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-import logfire
+from basic_memory import telemetry as logfire
 
 from basic_memory import db
 from basic_memory.indexing.embedding_index_planning import VECTOR_SYNC_CHUNK_SIZE

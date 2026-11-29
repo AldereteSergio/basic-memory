@@ -6,7 +6,7 @@ V1 uses string-based project names which are less efficient and less stable.
 
 from fastapi import APIRouter, Path, Response
 
-import logfire
+from basic_memory import telemetry as logfire
 from basic_memory import db
 from basic_memory.api.v2.utils import (
     load_temporal_metadata,

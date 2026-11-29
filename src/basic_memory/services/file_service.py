@@ -13,7 +13,7 @@ import aiofiles
 
 import yaml
 
-import logfire
+from basic_memory import telemetry as logfire
 from basic_memory import file_utils
 
 if TYPE_CHECKING:  # pragma: no cover

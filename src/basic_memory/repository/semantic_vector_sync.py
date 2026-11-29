@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
-import logfire
+from basic_memory import telemetry as logfire
 from loguru import logger
 from sqlalchemy import text
 

@@ -9,7 +9,7 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, HTTPException, Path, Query, status
 from loguru import logger
 
-import logfire
+from basic_memory import telemetry as logfire
 from basic_memory import db
 from basic_memory.read_cache import ReadCacheOperation
 from basic_memory.read_cache.policy import RECENT_ACTIVITY_READ_CACHE_TTL_SECONDS

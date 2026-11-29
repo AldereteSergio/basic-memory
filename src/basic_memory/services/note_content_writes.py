@@ -9,7 +9,7 @@ from types import TracebackType
 from typing import Literal, Protocol, assert_never
 from uuid import UUID
 
-import logfire
+from basic_memory import telemetry as logfire
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 

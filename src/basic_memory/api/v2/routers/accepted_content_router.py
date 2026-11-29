@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-import logfire
+from basic_memory import telemetry as logfire
 from basic_memory.deps import NoteContentQueryServiceDep, ProjectExternalIdPathDep, SessionDep
 from basic_memory.schemas.v2.accepted_content import (
     AcceptedNoteContentBatchRequest,

@@ -13,7 +13,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-import logfire
+from basic_memory import telemetry as logfire
 from basic_memory import db
 from basic_memory.config import BasicMemoryConfig
 from basic_memory.file_utils import (

@@ -26,7 +26,7 @@ from basic_memory.read_cache import ReadCacheUnavailable
 from basic_memory.read_cache.redis import RedisReadCache
 from basic_memory.read_cache.lifecycle import open_redis_read_cache
 from basic_memory.services.initialization import initialize_app
-import logfire
+from basic_memory import telemetry as logfire
 
 PROJECT_DELETE_TAG = "project-delete"
 

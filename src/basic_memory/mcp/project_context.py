@@ -34,7 +34,7 @@ from httpx._types import (
 )
 from loguru import logger
 
-import logfire
+from basic_memory import telemetry as logfire
 from basic_memory.config import BasicMemoryConfig, ConfigManager, ProjectMode, has_cloud_credentials
 from basic_memory.project_resolver import ProjectResolver
 from basic_memory.schemas.cloud import (

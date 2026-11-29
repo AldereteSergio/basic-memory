@@ -3,7 +3,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any, Protocol, Optional, List, Sequence
 
-import logfire
+from basic_memory import telemetry as logfire
 from fastapi import HTTPException
 from loguru import logger
 from sqlalchemy.exc import DBAPIError

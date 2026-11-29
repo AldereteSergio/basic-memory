@@ -22,7 +22,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request, Response, 
 from loguru import logger
 from pydantic import Field, TypeAdapter
 
-import logfire
+from basic_memory import telemetry as logfire
 from basic_memory import db
 from basic_memory.file_utils import has_frontmatter
 from basic_memory.services.exceptions import AmbiguousIdentifierError

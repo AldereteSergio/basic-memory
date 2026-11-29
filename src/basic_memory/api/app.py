@@ -27,7 +27,7 @@ from basic_memory.api.v2.routers import (
     schema_router as v2_schema,
     inspect_router as v2_inspect,
 )
-import logfire
+from basic_memory import telemetry as logfire
 from basic_memory.index.note_content_materialization import drain_pending_materializations
 from basic_memory.config import init_api_logging
 from basic_memory.index.local_schedulers import drain_background_tasks

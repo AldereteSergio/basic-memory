@@ -10,7 +10,7 @@ rather than per-project pages merged afterwards.
 import time
 from collections.abc import Sequence
 
-import logfire
+from basic_memory import telemetry as logfire
 from fastapi import APIRouter, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 

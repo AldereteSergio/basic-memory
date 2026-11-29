@@ -8,7 +8,7 @@ import json
 import logging
 from contextlib import nullcontext
 
-import logfire
+from basic_memory import telemetry as logfire
 
 from fastapi import APIRouter, Form, HTTPException, Path, UploadFile, status
 

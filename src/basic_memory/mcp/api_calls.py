@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any, Optional
 
-import logfire
+from basic_memory import telemetry as logfire
 from httpx import (
     Response,
     URL,

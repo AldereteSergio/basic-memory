@@ -2,7 +2,7 @@
 
 from typing import Any, NotRequired, Protocol, TypedDict
 
-import logfire
+from basic_memory import telemetry as logfire
 import yaml
 from httpx import Response
 

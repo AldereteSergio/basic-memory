@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from itertools import batched
 from typing import Protocol
 
-import logfire
+from basic_memory import telemetry as logfire
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 

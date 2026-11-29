@@ -11,7 +11,6 @@ from typing import AbstractSet, Any, Dict, Mapping, Optional, Tuple
 
 from loguru import logger
 
-from basic_memory import __version__
 from basic_memory import config_logging as _config_logging
 from basic_memory.config_models import (
     APP_DATABASE_NAME as APP_DATABASE_NAME,
@@ -33,7 +32,6 @@ from basic_memory.config_models import (
     default_fastembed_cache_dir as default_fastembed_cache_dir,
     resolve_data_dir as resolve_data_dir,
 )
-from basic_memory.telemetry import configure_telemetry
 from basic_memory.utils import generate_permalink, setup_logging
 
 
@@ -383,19 +381,9 @@ def save_basic_memory_config(
         return error
 
 
-def _configure_logfire_for_entrypoint(entrypoint: str) -> None:
-    _config_logging.configure_logfire_for_entrypoint(
-        entrypoint,
-        config=ConfigManager().config,
-        service_version=__version__,
-        configure_telemetry=configure_telemetry,
-    )
-
-
 def init_cli_logging() -> None:
     """Initialize CLI logging without writing protocol output to stdout."""
     log_level = os.getenv("BASIC_MEMORY_LOG_LEVEL", "INFO")
-    _configure_logfire_for_entrypoint("cli")
     _config_logging.initialize_file_logging(
         log_level=log_level,
         setup_logging=setup_logging,
@@ -405,7 +393,6 @@ def init_cli_logging() -> None:
 def init_mcp_logging() -> None:
     """Initialize MCP logging without corrupting the JSON-RPC stream."""
     log_level = os.getenv("BASIC_MEMORY_LOG_LEVEL", "INFO")
-    _configure_logfire_for_entrypoint("mcp")
     _config_logging.initialize_file_logging(
         log_level=log_level,
         setup_logging=setup_logging,
@@ -415,7 +402,6 @@ def init_mcp_logging() -> None:
 def init_api_logging() -> None:
     """Initialize local file logging or structured Cloud stderr logging."""
     log_level = os.getenv("BASIC_MEMORY_LOG_LEVEL", "INFO")
-    _configure_logfire_for_entrypoint("api")
     cloud_mode = os.getenv("BASIC_MEMORY_CLOUD_MODE", "").lower() in ("1", "true")
     _config_logging.initialize_api_logging(
         log_level=log_level,

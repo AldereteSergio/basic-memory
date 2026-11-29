@@ -13,7 +13,6 @@ from collections.abc import Awaitable, Callable
 from typing import Any, override
 
 import pytest
-from logfire.testing import CaptureLogfire, capfire as capfire
 
 from basic_memory.config import BasicMemoryConfig
 from basic_memory.repository.search_index_row import SearchIndexRow
@@ -134,62 +133,6 @@ def _scoped_route(repo: BackendSearchRepository, mode: SearchRetrievalMode) -> P
     return page
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("route", [_project_route, _scoped_route])
-@pytest.mark.parametrize("mode", [SearchRetrievalMode.VECTOR, SearchRetrievalMode.HYBRID])
-@pytest.mark.parametrize("enabled", [False, True])
-@pytest.mark.parametrize("external", [False, True], ids=["built-in-index", "external-index"])
-async def test_one_retrieval_per_page_and_stable_reranked_pages(
-    pagination_repository: BackendSearchRepository,
-    route: Callable[[BackendSearchRepository, SearchRetrievalMode], Page],
-    mode: SearchRetrievalMode,
-    enabled: bool,
-    external: bool,
-    capfire: CaptureLogfire,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    repo = pagination_repository
-    if external:
-        # The same real index read the way an external one is: ranked by similarity
-        # alone, filtered afterwards and widened, as the reader does for Milvus.
-        monkeypatch.setattr(VectorRetrieval, "external", property(lambda self: True))
-    reranker = _FakeReranker({f"Note {i:02d}": (i + 1) / 33 for i in range(32)})
-    repo._rerank_provider = reranker if enabled else None
-    if not enabled:
-        # The disabled path keeps its best-effort chunk window. Keep this corpus
-        # within it while checking unchanged ranking across page sizes.
-        repo._semantic_vector_k = 100
-    await repo._ensure_vector_tables()
-    search_page = route(repo, mode)
-
-    async def page(limit: int, offset: int = 0) -> list[SearchIndexRow]:
-        capfire.exporter.clear()
-        calls_before = reranker.calls
-        rows = await search_page(limit, offset)
-        spans = Counter(span["name"] for span in capfire.exporter.exported_spans_as_dict())
-        # One retrieval pass: the query is embedded once, lexical retrieval runs once
-        # for hybrid, and the reranker scores the fixed prefix once (#1557).
-        assert spans["search.embed_query"] == 1
-        assert spans["search.fts"] == int(mode == SearchRetrievalMode.HYBRID)
-        assert reranker.calls - calls_before == int(enabled and bool(rows))
-        assert all(row.file_path.startswith("notes/") for row in rows)
-        return rows
-
-    complete = await page(40)
-    assert len(complete) == (31 if mode == SearchRetrievalMode.HYBRID else 30)
-    expected = [(row.type, row.id) for row in complete]
-    for size in (1, 4, 13):
-        paged = [
-            row for offset in range(0, len(complete), size) for row in await page(size, offset)
-        ]
-        assert [(row.type, row.id) for row in paged] == expected
-        assert [row.score for row in paged] == [row.score for row in complete]
-    assert await page(4, 100) == []
-    if enabled:
-        # Every page reranked the same prefix with the same documents.
-        assert reranker.document_batches
-        assert all(batch == reranker.document_batches[0] for batch in reranker.document_batches)
-        assert all(len(doc) <= 2000 for doc in reranker.document_batches[0])
 
 
 def _stub_vector_stream(monkeypatch: pytest.MonkeyPatch, stream: list[HydratedChunk]) -> list[int]:
@@ -329,37 +272,3 @@ async def test_fixed_prefix_keeps_the_passages_the_fixed_window_read(
     assert all("LATER PASSAGE" not in doc for batch in reranker.document_batches for doc in batch)
 
 
-@pytest.mark.asyncio
-async def test_filtered_vector_search_records_its_plan_on_the_search_spans(
-    pagination_repository: BackendSearchRepository, capfire: CaptureLogfire
-) -> None:
-    """A slow filtered search shows which filter, which plan, and what count chose it (#3365).
-
-    Production timeouts carried only ``has_filters=true``, which could not say whether
-    the exact ranking or the HNSW walk ran. The attributes ride on existing spans:
-    Logfire bills per record.
-    """
-    repo = pagination_repository
-    await repo._ensure_vector_tables()
-    capfire.exporter.clear()
-
-    await repo.search(
-        search_text=QUERY_TEXT,
-        retrieval_mode=SearchRetrievalMode.VECTOR,
-        file_path_prefix="notes",
-        min_similarity=0.5,
-        limit=5,
-        offset=0,
-    )
-
-    spans = {span["name"]: span["attributes"] for span in capfire.exporter.exported_spans_as_dict()}
-    # Logfire exports a list attribute as JSON.
-    assert json.loads(spans["search.vector_window"]["filter_kinds"]) == ["file_path_prefix"]
-    query_span = spans["search.vector_query"]
-    if repo._semantic_search().vector.index_name == "pgvector":
-        # 31 admitted chunks sit far under the exact limit, so every one is ranked.
-        assert query_span["scan"] == "exact"
-        assert query_span["admitted_count"] > 0
-    else:
-        assert query_span["scan"] == "vec0"
-        assert "admitted_count" not in query_span

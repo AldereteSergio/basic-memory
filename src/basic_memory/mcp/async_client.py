@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Annotated, Any, AsyncIterator, Callable, Optio
 from httpx import ASGITransport, AsyncClient, Timeout
 from loguru import logger
 
-import logfire
+from basic_memory import telemetry as logfire
 from basic_memory.user_agent import BASIC_MEMORY_USER_AGENT
 from basic_memory.config import (
     BasicMemoryConfig,

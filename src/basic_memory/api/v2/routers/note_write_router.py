@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import Annotated, assert_never
 
-import logfire
+from basic_memory import telemetry as logfire
 from fastapi import APIRouter, HTTPException, Path
 
 from basic_memory.deps import (

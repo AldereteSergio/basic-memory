@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Literal, Optional, cast
 
-import logfire as logfire
 from loguru import logger
 from sqlalchemy import Executable, Result, inspect, text
 from sqlalchemy.engine import CursorResult

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 
 from loguru import logger
 
-import logfire
+from basic_memory import telemetry as logfire
 from basic_memory.read_cache.contract import (
     ReadCacheChange,
     ReadCacheInvalidator,

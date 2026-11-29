@@ -16,7 +16,7 @@ from fastapi import APIRouter, Header, HTTPException, Request, Response, Path
 from loguru import logger
 from pydantic import BaseModel, ConfigDict
 
-import logfire
+from basic_memory import telemetry as logfire
 from basic_memory import db
 from basic_memory.deps import (
     ProjectConfigV2ExternalDep,
