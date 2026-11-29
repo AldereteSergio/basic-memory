@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
-from basic_memory import telemetry as logfire
+from basic_memory import telemetry
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -476,7 +476,7 @@ class RepositoryRelationResolutionRuntime:
                 stale_relation_ids.extend(write_result.stale_relation_ids)
 
         if duplicate_relation_ids:
-            with logfire.span(
+            with telemetry.span(
                 "indexing.relation.resolve_conflicts",
                 relation_ids=duplicate_relation_ids,
                 conflict_count=len(duplicate_relation_ids),
@@ -487,7 +487,7 @@ class RepositoryRelationResolutionRuntime:
                 )
 
         if stale_relation_ids:
-            with logfire.span(
+            with telemetry.span(
                 "indexing.relation.skip_stale_writes",
                 relation_ids=stale_relation_ids,
                 stale_count=len(stale_relation_ids),

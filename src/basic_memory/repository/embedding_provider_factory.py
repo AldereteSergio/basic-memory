@@ -16,8 +16,7 @@ from basic_memory.repository.prefixing_provider import (
 from typing import Any
 
 # Cache key fields are limited to values that change the *identity* of the loaded
-# provider instance (provider, model_name, explicit LiteLLM endpoint/key routing,
-# dimensions, semantic role/input-type/prefix settings, batch/request knobs,
+# provider instance (provider, model_name, dimensions, prefix settings, batch knobs,
 # and the resolved cache dir). Thread/parallel knobs are deliberately excluded -
 # they change ONNX *execution* only, not the loaded weights. Including them caused #872: in a
 # container/cgroup the CPU-derived thread count can drift between calls, producing
@@ -151,10 +150,9 @@ def create_embedding_provider(app_config: BasicMemoryConfig) -> EmbeddingProvide
     """Create an embedding provider based on semantic config.
 
     When semantic_embedding_dimensions is set in config, it overrides the
-    provider's default dimensions (384 for FastEmbed, 1536 for OpenAI and
-    the LiteLLM OpenAI default). Custom LiteLLM models require an explicit
-    dimension because the vector table schema is created before the first
-    embedding response is available.
+    provider's default dimensions (384 for FastEmbed). Set it explicitly when
+    the model's ONNX output size differs, because the vector table schema is
+    created before the first embedding is available.
     """
     cache_key = _provider_cache_key(app_config)
     # Trigger: two threads miss the cache for the same key concurrently.

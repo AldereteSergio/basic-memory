@@ -10,7 +10,7 @@ import time
 from collections.abc import Collection, Sequence
 from typing import Any
 
-from basic_memory import telemetry as logfire
+from basic_memory import telemetry
 from loguru import logger
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -631,7 +631,7 @@ class SQLiteFts:
                     "Strict SQLite FTS returned 0 results; retrying relaxed FTS query "
                     f"strict='{search_text}' relaxed='{relaxed}'"
                 )
-                with logfire.span(
+                with telemetry.span(
                     "search.relaxed_fts_retry",
                     backend="sqlite",
                     token_count=len(relaxed_query_words(relaxed_search_text) or ()),

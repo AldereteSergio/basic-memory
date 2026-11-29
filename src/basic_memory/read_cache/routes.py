@@ -31,7 +31,7 @@ from hashlib import blake2b
 from typing import Any, Literal, Protocol, override
 from urllib.parse import urlencode
 
-from basic_memory import telemetry as logfire
+from basic_memory import telemetry
 from fastapi import Depends, Request, Response
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
@@ -115,7 +115,7 @@ class RenderedRead(Protocol):
         ...
 
 
-_read_cache_lookups = logfire.metric_counter(
+_read_cache_lookups = telemetry.metric_counter(
     "read_cache.lookups",
     unit="1",
     description="Cached-read lookups by operation, group kind and outcome",

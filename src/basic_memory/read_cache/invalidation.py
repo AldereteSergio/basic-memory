@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 
 from loguru import logger
 
-from basic_memory import telemetry as logfire
+from basic_memory import telemetry
 from basic_memory.read_cache.contract import (
     ReadCacheChange,
     ReadCacheInvalidator,
@@ -39,7 +39,7 @@ def _record_invalidation_event(
     change: ReadCacheChange,
     event: ReadCacheInvalidationStatus,
 ) -> None:
-    logfire.metric_counter("basic_memory_read_cache_events_total").add(
+    telemetry.metric_counter("basic_memory_read_cache_events_total").add(
         1,
         attributes={
             "operation": "invalidate",

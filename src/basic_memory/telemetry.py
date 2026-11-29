@@ -5,7 +5,8 @@ spans, counters and histograms. This build is local-only, so the SDK is gone and
 these names stay as inert stand-ins: every call site keeps its shape, allocates a
 throwaway object, records nothing and never touches the network.
 
-`USES_LOGFIRE` is False so callers can assert the SDK is not in play.
+Only the names the codebase actually calls are kept: span, debug_span,
+metric_counter, metric_histogram, instrument, LogfireSpan, trace, Span.
 """
 
 from __future__ import annotations
@@ -96,17 +97,6 @@ class _Tracer:
 trace = _Tracer()
 
 
-class CodeSource:
-    """Stand-in for `logfire.CodeSource`."""
-
-    __slots__ = ("repository", "revision", "root_path")
-
-    def __init__(self, *, repository: str = "", revision: str = "", root_path: str = "") -> None:
-        self.repository = repository
-        self.revision = revision
-        self.root_path = root_path
-
-
 def span(msg_template: str = "", /, **attributes: Any) -> LogfireSpan:
     return LogfireSpan(msg_template, **attributes)
 
@@ -133,29 +123,3 @@ def instrument(*args: Any, **kwargs: Any) -> Any:
     if args and callable(args[0]) and not isinstance(args[0], str):
         return args[0]
     return decorate
-
-
-def configure(**kwargs: Any) -> None:
-    return None
-
-
-def loguru_handler() -> None:
-    """No Logfire sink, so loguru never gets a remote handler."""
-    return None
-
-
-def configure_telemetry(
-    service_name: str,
-    *,
-    environment: str,
-    service_version: str | None = None,
-    enable_logfire: bool = False,
-    send_to_logfire: bool = False,
-    log_level: str = "INFO",
-) -> bool:
-    """Always disabled: there is no telemetry backend in this build."""
-    return False
-
-
-def get_logfire_handler() -> None:
-    return None

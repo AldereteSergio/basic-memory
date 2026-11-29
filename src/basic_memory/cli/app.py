@@ -11,7 +11,7 @@ import typer  # noqa: E402
 from basic_memory.cli.container import CliContainer, set_container  # noqa: E402
 from basic_memory.cli.promo import maybe_show_cloud_promo, maybe_show_init_line  # noqa: E402
 from basic_memory.config import init_cli_logging  # noqa: E402
-from basic_memory import telemetry as logfire  # noqa: E402
+from basic_memory import telemetry  # noqa: E402
 
 
 def version_callback(value: bool) -> None:
@@ -105,7 +105,7 @@ def app_callback(
         try:
             init_cli_logging()
             ctx.with_resource(
-                logfire.span(
+                telemetry.span(
                     f"cli.command.{command_name}",
                     entrypoint="cli",
                     command_name=command_name,
@@ -127,7 +127,7 @@ def app_callback(
     # Initialize logging for CLI (file only, no stdout)
     init_cli_logging()
     ctx.with_resource(
-        logfire.span(
+        telemetry.span(
             f"cli.command.{command_name}",
             entrypoint="cli",
             command_name=command_name,

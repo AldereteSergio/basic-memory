@@ -26,7 +26,7 @@ from basic_memory.read_cache import ReadCacheUnavailable
 from basic_memory.read_cache.redis import RedisReadCache
 from basic_memory.read_cache.lifecycle import open_redis_read_cache
 from basic_memory.services.initialization import initialize_app
-from basic_memory import telemetry as logfire
+from basic_memory import telemetry
 
 PROJECT_DELETE_TAG = "project-delete"
 
@@ -128,7 +128,7 @@ async def lifespan(app: FastMCP):
         # Local MCP requests use FastAPI through ASGITransport without entering its lifespan.
         # Installing the same container keeps request reads and watcher invalidation on one cache.
         with installed_mcp_container(container), installed_container(api_container):
-            with logfire.span(
+            with telemetry.span(
                 "mcp.lifecycle.startup",
                 entrypoint="mcp",
                 mode=container.mode.name.lower(),
@@ -196,7 +196,7 @@ async def lifespan(app: FastMCP):
                 yield
             finally:
                 # Shutdown - coordinator handles clean task cancellation
-                with logfire.span(
+                with telemetry.span(
                     "mcp.lifecycle.shutdown",
                     entrypoint="mcp",
                     mode=container.mode.name.lower(),

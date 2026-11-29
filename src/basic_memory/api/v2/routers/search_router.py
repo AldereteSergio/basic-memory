@@ -6,7 +6,7 @@ V1 uses string-based project names which are less efficient and less stable.
 
 from fastapi import APIRouter, Path, Response
 
-from basic_memory import telemetry as logfire
+from basic_memory import telemetry
 from basic_memory import db
 from basic_memory.api.v2.utils import (
     load_temporal_metadata,
@@ -87,7 +87,7 @@ async def search(
     # check that cannot raise, and reaching the hydration step below already proves
     # the service accepted and executed the filter.
     temporal_requested = query.has_temporal_filter()
-    with logfire.span(
+    with telemetry.span(
         "api.request.search",
         entrypoint="api",
         domain="search",
@@ -119,7 +119,7 @@ async def search(
             with search_error_boundary():
                 parse_metadata_filters(query.metadata_filters)
         with search_error_boundary():
-            with logfire.span(
+            with telemetry.span(
                 "api.search.search.execute_query",
                 domain="search",
                 action="search",
@@ -129,7 +129,7 @@ async def search(
             ):
                 results = await search_service.search(query, limit=page_size + 1, offset=offset)
 
-        with logfire.span(
+        with telemetry.span(
             "api.search.search.paginate_results",
             domain="search",
             action="search",
@@ -147,7 +147,7 @@ async def search(
                 results = results[:page_size]
             total = offset + len(results) if results else 0
 
-        with logfire.span(
+        with telemetry.span(
             "api.search.search.hydrate_results",
             domain="search",
             action="search",
@@ -171,7 +171,7 @@ async def search(
                 temporal_by_source=temporal_by_source,
                 project_external_ids={internal_project_id: project_id},
             )
-        with logfire.span(
+        with telemetry.span(
             "api.search.search.build_response",
             domain="search",
             action="search",

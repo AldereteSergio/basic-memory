@@ -8,7 +8,7 @@ import json
 import logging
 from contextlib import nullcontext
 
-from basic_memory import telemetry as logfire
+from basic_memory import telemetry
 
 from fastapi import APIRouter, Form, HTTPException, Path, UploadFile, status
 
@@ -173,7 +173,7 @@ async def import_memory_json(
         HTTPException: If import fails.
     """
     logger.info(f"V2 Importing memory.json for project {project_id}")
-    with logfire.span("import.memory_json") as span:
+    with telemetry.span("import.memory_json") as span:
         try:
             file_data = []
             file_bytes = await read_import_upload(file, config.import_upload_max_bytes)

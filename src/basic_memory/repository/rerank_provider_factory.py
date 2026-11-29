@@ -19,8 +19,7 @@ from basic_memory.repository.embedding_provider_factory import (
 from basic_memory.repository.rerank_provider import RerankProvider
 
 # Key on the fields that change the loaded provider's identity: provider, model,
-# (for the litellm path) the endpoint/key routing and timeout, and the resolved cache
-# dir. The cache dir matters because the fastembed provider is constructed with it —
+# and the resolved cache dir. The cache dir matters because the fastembed provider is constructed with it —
 # omitting it (as an earlier version did) lets two configs with different cache dirs
 # share one singleton pointing at the wrong directory, the #741/#872 class of bug the
 # embedding factory guards against. CPU-derived thread counts stay out (they drift per call).
@@ -54,7 +53,7 @@ def create_rerank_provider(app_config: BasicMemoryConfig) -> RerankProvider | No
     # Trigger: reranking is opt-in and off by default.
     # Why: a cross-encoder adds latency and a first-run model download; existing
     # users must see zero change until they turn it on.
-    # Outcome: no provider, no import of fastembed/litellm rerank paths.
+    # Outcome: no provider, and no import of the fastembed rerank path.
     if not app_config.reranker_enabled:
         return None
 

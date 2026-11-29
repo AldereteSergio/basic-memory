@@ -106,6 +106,18 @@ Registro MCP sugerido (sin auto-update, sin analytics, aislado si es de prueba):
 }
 ```
 
+## Deuda saldada en este branch
+
+- La identidad de vector ya no menciona `document_input_type`/`api_base`: la arma
+  `embedding_provider_identity()` sobre el provider real, así que al borrar los
+  providers remotos esas ramas desaparecieron solas (verificado: 0 refs en `src`).
+- El alias `logfire` de los call sites se renombró a `telemetry`, y el shim quedó
+  reducido a lo que el código realmente llama (`span`, `debug_span`,
+  `metric_counter`, `metric_histogram`, `instrument`, `LogfireSpan`, `trace`,
+  `Span`). Se fueron `configure`, `loguru_handler`, `configure_telemetry`,
+  `get_logfire_handler` y `CodeSource`, que ya no tenían llamadores.
+- Comentarios y docstrings sobre LiteLLM/OpenAI limpiados.
+
 ## Pendiente
 
 - **Benchmark de embeddings multilingües** (paso 6): se dejó para el final a pedido,
@@ -113,5 +125,3 @@ Registro MCP sugerido (sin auto-update, sin analytics, aislado si es de prueba):
   `just benchmark-multilingual <modelo> <backend> <mode> <threshold>` con
   `bge-small-en`, `multilingual-minilm`, `multilingual-mpnet`,
   `multilingual-e5-large`.
-- Revisar si conviene borrar la lógica de identidad de vector que todavía menciona
-  `document_input_type`/`api_base` en `*_search_query.py` (hoy inalcanzable).

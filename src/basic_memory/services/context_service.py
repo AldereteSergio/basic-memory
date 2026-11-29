@@ -11,7 +11,7 @@ from loguru import logger
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from basic_memory import telemetry as logfire
+from basic_memory import telemetry
 from basic_memory import db
 from basic_memory.repository.entity_repository import EntityRepository
 from basic_memory.repository.observation_repository import ObservationRepository
@@ -188,7 +188,7 @@ class ContextService:
             f"Building context for URI: '{memory_url}' depth: '{depth}' since: '{since}' limit: '{limit}' offset: '{offset}'  max_related: '{max_related}'"
         )
 
-        with logfire.span(
+        with telemetry.span(
             "memory.build_context",
             domain="memory",
             action="build_context",
@@ -199,7 +199,7 @@ class ContextService:
             fetch_limit = limit + 1
 
             normalized_path: Optional[str] = None
-            with logfire.span(
+            with telemetry.span(
                 "memory.build_context.resolve_primary",
                 domain="memory",
                 action="build_context",
@@ -285,7 +285,7 @@ class ContextService:
             type_id_pairs = [(r.type, r.id) for r in primary] if primary else []
             logger.debug(f"found primary type_id_pairs: {len(type_id_pairs)}")
 
-            with logfire.span(
+            with telemetry.span(
                 "memory.build_context.find_related",
                 domain="memory",
                 action="build_context",
@@ -307,7 +307,7 @@ class ContextService:
 
             observations_by_entity = {}
             if include_observations and entity_ids:
-                with logfire.span(
+                with telemetry.span(
                     "memory.build_context.load_observations",
                     domain="memory",
                     action="build_context",
@@ -333,7 +333,7 @@ class ContextService:
                 cross_project=self.cross_project_traversal,
             )
 
-            with logfire.span(
+            with telemetry.span(
                 "memory.build_context.shape_results",
                 domain="memory",
                 action="build_context",

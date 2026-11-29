@@ -10,7 +10,7 @@ rather than per-project pages merged afterwards.
 import time
 from collections.abc import Sequence
 
-from basic_memory import telemetry as logfire
+from basic_memory import telemetry
 from fastapi import APIRouter, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -69,7 +69,7 @@ async def search_scope(
     temporal_requested = query.has_temporal_filter()
     offset = (page - 1) * page_size
 
-    with logfire.span(
+    with telemetry.span(
         "api.request.search_scope",
         entrypoint="api",
         domain="search",

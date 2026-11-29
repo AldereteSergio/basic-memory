@@ -60,7 +60,7 @@ def _record_memory_router_spans(monkeypatch):
         spans.append(recorded)
         return recorded
 
-    monkeypatch.setattr(memory_router_module, "logfire", SimpleNamespace(span=span))
+    monkeypatch.setattr(memory_router_module, "telemetry", SimpleNamespace(span=span))
     yield spans
 
 

@@ -3,7 +3,6 @@
 from typing import Protocol
 
 
-
 class SetupLogging(Protocol):
     def __call__(
         self,

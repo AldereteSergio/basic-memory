@@ -9,7 +9,7 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, HTTPException, Path, Query, status
 from loguru import logger
 
-from basic_memory import telemetry as logfire
+from basic_memory import telemetry
 from basic_memory import db
 from basic_memory.read_cache import ReadCacheOperation
 from basic_memory.read_cache.policy import RECENT_ACTIVITY_READ_CACHE_TTL_SECONDS
@@ -81,7 +81,7 @@ async def recent(
     Returns:
         GraphContext with recent activity and related entities
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.memory.recent_activity",
         entrypoint="api",
         domain="memory",
@@ -102,7 +102,7 @@ async def recent(
         limit = page_size
         offset = (page - 1) * page_size
 
-        with logfire.span(
+        with telemetry.span(
             "api.memory.recent_activity.build_context",
             domain="memory",
             action="recent_activity",
@@ -118,7 +118,7 @@ async def recent(
                 offset=offset,
                 max_related=max_related,
             )
-        with logfire.span(
+        with telemetry.span(
             "api.memory.recent_activity.shape_response",
             domain="memory",
             action="recent_activity",
@@ -189,7 +189,7 @@ async def get_memory_context(
         limit = page_size
         offset = (page - 1) * page_size
 
-        with logfire.span(
+        with telemetry.span(
             "api.memory.build_context.build_context",
             domain="memory",
             action="build_context",
@@ -214,7 +214,7 @@ async def get_memory_context(
                 deferred_http_error = (status.HTTP_409_CONFLICT, str(exc), exc)
                 return None
 
-        with logfire.span(
+        with telemetry.span(
             "api.memory.build_context.shape_response",
             domain="memory",
             action="build_context",
@@ -230,7 +230,7 @@ async def get_memory_context(
                     page_size=page_size,
                 )
 
-    with logfire.span(
+    with telemetry.span(
         "api.request.memory.build_context",
         entrypoint="api",
         domain="memory",

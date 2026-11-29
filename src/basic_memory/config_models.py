@@ -56,7 +56,7 @@ class DatabaseBackend(str, Enum):
 
 
 # Default reranker model — a small local fastembed cross-encoder.
-# LiteLLM cannot route this name, so the litellm provider requires an explicit override.
+# FastEmbed's catalog is fixed, so a custom model must match a registered ONNX entry.
 DEFAULT_FASTEMBED_RERANK_MODEL = "jinaai/jina-reranker-v1-tiny-en"
 
 
@@ -281,8 +281,7 @@ class BasicMemoryConfig(BaseSettings):
         default=None,
         description=(
             "Embedding vector dimensions. Uses provider defaults when unset "
-            "(384 for FastEmbed, 1536 for OpenAI and LiteLLM OpenAI default); "
-            "required for custom LiteLLM models."
+            "(384 for FastEmbed); required when the model's ONNX output size differs."
         ),
     )
     # Trigger: full local rebuilds spend most of their time waiting behind shared
@@ -377,7 +376,7 @@ class BasicMemoryConfig(BaseSettings):
     )
     reranker_model: str = Field(
         default=DEFAULT_FASTEMBED_RERANK_MODEL,
-        description="Reranker model identifier. For litellm use the 'provider/model' form, "
+        description="Reranker model identifier; must be a registered FastEmbed cross-encoder. "
         "e.g. 'cohere/rerank-v3.5'.",
     )
     reranker_max_document_chars: int = Field(
@@ -912,8 +911,7 @@ class BasicMemoryConfig(BaseSettings):
 
         - FastEmbed exposes a finite registered model catalog, so reject typos while
           loading config instead of deferring them to the first search request.
-        - The default model is a local fastembed cross-encoder that litellm cannot
-          route, so the litellm provider needs an explicit provider/model model id.
+        - Only the local FastEmbed cross-encoder catalog is supported in this build.
         """
         if not self.reranker_enabled:
             return self

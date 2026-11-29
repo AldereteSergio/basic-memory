@@ -34,7 +34,7 @@ from httpx._types import (
 )
 from loguru import logger
 
-from basic_memory import telemetry as logfire
+from basic_memory import telemetry
 from basic_memory.config import BasicMemoryConfig, ConfigManager, ProjectMode, has_cloud_credentials
 from basic_memory.project_resolver import ProjectResolver
 from basic_memory.schemas.cloud import (
@@ -664,7 +664,7 @@ async def resolve_workspace_parameter(
     context: Optional[Context] = None,
 ) -> WorkspaceInfo:
     """Resolve workspace using explicit input, session cache, and cloud discovery."""
-    with logfire.span(
+    with telemetry.span(
         "routing.resolve_workspace",
         workspace_requested=workspace is not None,
         has_context=context is not None,
@@ -826,7 +826,7 @@ async def resolve_project_and_path(
     is_memory_url = identifier.strip().startswith("memory://")
     config = ConfigManager().config
     include_project = config.permalinks_include_project if is_memory_url else None
-    with logfire.span(
+    with telemetry.span(
         "routing.resolve_memory_url",
         is_memory_url=is_memory_url,
         requested_project=project,
@@ -2031,7 +2031,7 @@ async def get_project_client(
         except ValueError:
             pass
         else:
-            with logfire.span(
+            with telemetry.span(
                 "routing.local_project_id_probe",
                 project_id=canonical_project_id,
             ):

@@ -13,7 +13,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from basic_memory import telemetry as logfire
+from basic_memory import telemetry
 from basic_memory import db
 from basic_memory.config import BasicMemoryConfig
 from basic_memory.file_utils import (
@@ -304,7 +304,7 @@ class BatchIndexer:
 
         # One span per file: the sub-steps used to emit five child spans per file,
         # which dominated indexing telemetry volume without adding failure visibility.
-        with logfire.span("index.markdown_file", path=file.path, is_new=new) as span:
+        with telemetry.span("index.markdown_file", path=file.path, is_new=new) as span:
             prepared = await self._prepare_markdown_file(file)
             if existing_permalink_by_path is None:
                 existing_permalink_by_path = await self._get_file_path_to_permalink_map()
