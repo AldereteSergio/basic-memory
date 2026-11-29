@@ -15,7 +15,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, assert_never
 
-import logfire
+from basic_memory import telemetry
 from loguru import logger
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -486,7 +486,7 @@ class SemanticSearch:
         ``row_target`` is how many rows a built-in index's window must reach before it
         stops widening its chunk scan; see ``_run_row_query``.
         """
-        with logfire.span("search.vector_query", candidate_limit=candidate_limit) as span:
+        with telemetry.span("search.vector_query", candidate_limit=candidate_limit) as span:
             if trace is not None:
                 trace.vector = build_vector_stage(
                     candidate_limit=candidate_limit,
@@ -673,7 +673,7 @@ class SemanticSearch:
             truncated=search.truncated,
         )
 
-    @logfire.instrument("search.vector_manifest_hydration", extract_args=False)
+    @telemetry.instrument("search.vector_manifest_hydration", extract_args=False)
     async def _hydrate_vector_matches(
         self,
         session: AsyncSession,
@@ -761,7 +761,7 @@ class SemanticSearch:
 
     # --- Candidate rows and structured filters ---
 
-    @logfire.instrument("search.fetch_candidate_rows", extract_args=False)
+    @telemetry.instrument("search.fetch_candidate_rows", extract_args=False)
     async def _fetch_search_index_rows_by_ids(
         self, row_ids: list[int]
     ) -> dict[SearchIndexKey, SearchIndexRow]:
@@ -793,7 +793,7 @@ class SemanticSearch:
                 result[(search_row.type, search_row.id)] = search_row
         return result
 
-    @logfire.instrument("search.filter_candidates", extract_args=False)
+    @telemetry.instrument("search.filter_candidates", extract_args=False)
     async def _filter_candidate_keys(
         self,
         candidate_keys: Sequence[SearchIndexKey],
@@ -897,7 +897,7 @@ class SemanticSearch:
         # back to retrieval order. A prior page may already have returned reranked
         # order, so degrading here can duplicate one result and omit another.
         rerank_start = time.perf_counter() if trace is not None else None
-        with logfire.span(
+        with telemetry.span(
             "search.rerank",
             candidate_count=len(pool),
             document_chars=sum(map(len, documents)),
@@ -961,7 +961,7 @@ class SemanticSearch:
         """
         if not rows:
             return []
-        with logfire.span("search.materialize") as span:
+        with telemetry.span("search.materialize") as span:
             keys = [row_key(row) for row in rows]
             texts = await self._fetch_row_texts([key for key in keys if key in vector_keys])
             lexical_keys = [key for key in keys if key not in vector_keys]
@@ -1282,7 +1282,7 @@ class SemanticSearch:
         """
         query_text = (query.search_text or "").strip()
         embed_start = time.perf_counter()
-        with logfire.span("search.embed_query", query_chars=len(query_text)):
+        with telemetry.span("search.embed_query", query_chars=len(query_text)):
             query_embedding = await self.vector.embedding_provider.embed_query(query_text)
         embed_ms = (time.perf_counter() - embed_start) * 1000
         # Per-query min_similarity overrides the configured default.
@@ -1292,7 +1292,7 @@ class SemanticSearch:
 
         # One span per window: its outcome rides on it as attributes, since Logfire
         # bills per record and every vector search resolves exactly one window.
-        with logfire.span(
+        with telemetry.span(
             "search.vector_window",
             candidate_limit=candidate_limit,
             row_target=row_target,
@@ -1542,7 +1542,7 @@ class SemanticSearch:
             # allow_relaxed: question-form queries rarely AND-match, and a dead FTS
             # branch silently degrades hybrid to vector-only ranking. Fusion plus
             # bm25 keep relaxed lexical candidates from dominating precision.
-            with logfire.span("search.fts", candidate_limit=candidate_limit) as fts_span:
+            with telemetry.span("search.fts", candidate_limit=candidate_limit) as fts_span:
                 rows = await self.fts.search(
                     self.scope,
                     replace(query, retrieval_mode=SearchRetrievalMode.FTS),
@@ -1611,7 +1611,7 @@ class SemanticSearch:
                 )
         fusion_start = time.perf_counter()
 
-        with logfire.span(
+        with telemetry.span(
             "search.fusion", fts_count=len(fts_results), vector_count=len(vector_results)
         ) as fusion_span:
             fusion = fuse(fts_results, vector_results)

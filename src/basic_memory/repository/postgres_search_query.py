@@ -11,7 +11,7 @@ import time
 from collections.abc import Sequence
 from typing import Any
 
-import logfire
+from basic_memory import telemetry
 from loguru import logger
 from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -999,7 +999,7 @@ class PostgresFts:
                     f"Strict Postgres FTS returned {retry_reason}; retrying relaxed FTS query "
                     f"strict='{search_text}' relaxed='{relaxed}'"
                 )
-                with logfire.span(
+                with telemetry.span(
                     "search.relaxed_fts_retry",
                     backend="postgres",
                     reason="syntax_error" if strict_syntax_error else "empty_result",

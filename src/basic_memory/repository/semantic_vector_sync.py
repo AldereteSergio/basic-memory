@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
-import logfire
+from basic_memory import telemetry
 from loguru import logger
 from sqlalchemy import text
 
@@ -364,7 +364,7 @@ async def sync_entity_vectors_internal(
         progress_callback(entity_id, completed_entities, total_entities)
 
     prepare_window_size = repository._vector_prepare_window_size()
-    with logfire.span(
+    with telemetry.span(
         "basic_memory.vector_sync.batch",
         project_id=repository.project_id,
         backend=backend_name,
@@ -600,37 +600,37 @@ async def sync_entity_vectors_internal(
             "backend": backend_name,
             "skip_only_batch": result.embedding_jobs_total == 0,
         }
-        logfire.metric_histogram("vector_sync_batch_total_seconds", unit="s").record(
+        telemetry.metric_histogram("vector_sync_batch_total_seconds", unit="s").record(
             batch_total_seconds, attributes=batch_attrs
         )
-        logfire.metric_histogram("vector_sync_prepare_seconds", unit="s").record(
+        telemetry.metric_histogram("vector_sync_prepare_seconds", unit="s").record(
             result.prepare_seconds_total, attributes=batch_attrs
         )
-        logfire.metric_histogram("vector_sync_queue_wait_seconds", unit="s").record(
+        telemetry.metric_histogram("vector_sync_queue_wait_seconds", unit="s").record(
             result.queue_wait_seconds_total, attributes=batch_attrs
         )
-        logfire.metric_histogram("vector_sync_embed_seconds", unit="s").record(
+        telemetry.metric_histogram("vector_sync_embed_seconds", unit="s").record(
             result.embed_seconds_total, attributes=batch_attrs
         )
-        logfire.metric_histogram("vector_sync_write_seconds", unit="s").record(
+        telemetry.metric_histogram("vector_sync_write_seconds", unit="s").record(
             result.write_seconds_total, attributes=batch_attrs
         )
-        logfire.metric_counter("vector_sync_entities_total").add(
+        telemetry.metric_counter("vector_sync_entities_total").add(
             result.entities_total, attributes=batch_attrs
         )
-        logfire.metric_counter("vector_sync_entities_skipped").add(
+        telemetry.metric_counter("vector_sync_entities_skipped").add(
             result.entities_skipped, attributes=batch_attrs
         )
-        logfire.metric_counter("vector_sync_entities_deferred").add(
+        telemetry.metric_counter("vector_sync_entities_deferred").add(
             result.entities_deferred, attributes=batch_attrs
         )
-        logfire.metric_counter("vector_sync_embedding_jobs_total").add(
+        telemetry.metric_counter("vector_sync_embedding_jobs_total").add(
             result.embedding_jobs_total, attributes=batch_attrs
         )
-        logfire.metric_counter("vector_sync_chunks_total").add(
+        telemetry.metric_counter("vector_sync_chunks_total").add(
             result.chunks_total, attributes=batch_attrs
         )
-        logfire.metric_counter("vector_sync_chunks_skipped").add(
+        telemetry.metric_counter("vector_sync_chunks_skipped").add(
             result.chunks_skipped, attributes=batch_attrs
         )
         if batch_span is not None:

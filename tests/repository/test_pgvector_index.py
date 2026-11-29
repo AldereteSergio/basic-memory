@@ -7,9 +7,7 @@ from contextlib import asynccontextmanager
 from typing import override
 from unittest.mock import MagicMock
 
-import logfire
 import pytest
-from logfire.testing import CaptureLogfire, capfire as capfire
 
 from basic_memory.repository import pgvector_index as pgvector_index_module
 from basic_memory.repository.pgvector_index import (
@@ -619,32 +617,3 @@ class _TimedOutRanking(FakeSession):
         if "chunk_rank" in str(statement):
             raise TimeoutError
         return await super().execute(statement, params)
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("admitted", "scan"),
-    [(12, "exact"), (EXACT_ADMISSION_CHUNK_LIMIT + 1, "hnsw")],
-)
-async def test_a_timed_out_search_still_records_its_plan(
-    monkeypatch, capfire: CaptureLogfire, admitted: int, scan: str
-):
-    """The plan lands on the search span before the ranking runs, so timeouts carry it (#3365)."""
-    session = _TimedOutRanking(admitted_chunks=admitted, row_matches=[])
-    _install_session(monkeypatch, session)
-    index = PgVectorIndex(MagicMock(), _scope())
-
-    with pytest.raises(TimeoutError), logfire.span("search.vector_query"):
-        await index.search_rows(
-            [1.0, 0.0, 0.0, 0.0],
-            limit=10,
-            chunk_scan=300,
-            projects=PROJECTS,
-            admission=ENTITY_ADMISSION,
-        )
-
-    [span] = [
-        s for s in capfire.exporter.exported_spans_as_dict() if s["name"] == "search.vector_query"
-    ]
-    assert span["attributes"]["scan"] == scan
-    assert span["attributes"]["admitted_count"] == admitted

@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any, Optional
 
-import logfire
+from basic_memory import telemetry
 from httpx import (
     Response,
     URL,
@@ -402,10 +402,10 @@ async def call_get(
     """
     logger.debug(f"Calling GET '{url}' params: '{params}'")
     error_message = None
-    request_span: logfire.LogfireSpan | None = None
+    request_span: telemetry.LogfireSpan | None = None
 
     try:
-        with logfire.span(
+        with telemetry.span(
             "mcp.http.request",
             method="GET",
             client_name=client_name,
@@ -514,10 +514,10 @@ async def call_put(
     """
     logger.debug(f"Calling PUT '{url}'")
     error_message = None
-    request_span: logfire.LogfireSpan | None = None
+    request_span: telemetry.LogfireSpan | None = None
 
     try:
-        with logfire.span(
+        with telemetry.span(
             "mcp.http.request",
             method="PUT",
             client_name=client_name,
@@ -631,10 +631,10 @@ async def call_patch(
     """
     logger.debug(f"Calling PATCH '{url}'")
     error_message = None
-    request_span: logfire.LogfireSpan | None = None
+    request_span: telemetry.LogfireSpan | None = None
 
     try:
-        with logfire.span(
+        with telemetry.span(
             "mcp.http.request",
             method="PATCH",
             client_name=client_name,
@@ -753,10 +753,10 @@ async def call_post(
     """
     logger.debug(f"Calling POST '{url}'")
     error_message = None
-    request_span: logfire.LogfireSpan | None = None
+    request_span: telemetry.LogfireSpan | None = None
 
     try:
-        with logfire.span(
+        with telemetry.span(
             "mcp.http.request",
             method="POST",
             client_name=client_name,
@@ -848,10 +848,10 @@ async def call_query(
     """Make a safe, idempotent QUERY request and handle errors appropriately."""
     logger.debug(f"Calling QUERY '{url}'")
     error_message = None
-    request_span: logfire.LogfireSpan | None = None
+    request_span: telemetry.LogfireSpan | None = None
 
     try:
-        with logfire.span(
+        with telemetry.span(
             "mcp.http.request",
             method="QUERY",
             client_name=client_name,
@@ -1002,10 +1002,10 @@ async def call_delete(
     """
     logger.debug(f"Calling DELETE '{url}'")
     error_message = None
-    request_span: logfire.LogfireSpan | None = None
+    request_span: telemetry.LogfireSpan | None = None
 
     try:
-        with logfire.span(
+        with telemetry.span(
             "mcp.http.request",
             method="DELETE",
             client_name=client_name,

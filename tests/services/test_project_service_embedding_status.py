@@ -81,18 +81,6 @@ async def _scalar_regular_query(session, query, params=None):
     "config",
     [
         BasicMemoryConfig(),
-        BasicMemoryConfig(
-            semantic_embedding_provider="openai",
-            semantic_embedding_model="text-embedding-3-large",
-            semantic_embedding_dimensions=1024,
-        ),
-        BasicMemoryConfig(
-            semantic_embedding_provider="litellm",
-            semantic_embedding_model="cohere/embed-english-v3.0",
-            semantic_embedding_dimensions=1024,
-            semantic_embedding_document_prefix="passage: ",
-            semantic_embedding_query_prefix="query: ",
-        ),
     ],
 )
 def test_configured_embedding_identity_matches_runtime_provider(

@@ -7,7 +7,6 @@ from pydantic import ValidationError
 
 from basic_memory.config import BasicMemoryConfig, DatabaseBackend
 from basic_memory.repository.fastembed_rerank_provider import FastEmbedRerankProvider
-from basic_memory.repository.litellm_rerank_provider import LiteLLMRerankProvider
 import basic_memory.repository.rerank_provider_factory as factory
 from basic_memory.repository.rerank_provider_factory import (
     create_rerank_provider,
@@ -81,26 +80,9 @@ def test_fastembed_provider_rejects_missing_dependency_at_startup(monkeypatch):
         )
 
 
-def test_litellm_provider_selected_with_routing():
-    config = _config(
-        reranker_enabled=True,
-        reranker_provider="litellm",
-        reranker_model="cohere/rerank-v3.5",
-        reranker_api_key="secret",
-        reranker_api_base="https://rerank.example",
-        reranker_timeout=12.5,
-    )
-    provider = create_rerank_provider(config)
-    assert isinstance(provider, LiteLLMRerankProvider)
-    assert provider.model_name == "cohere/rerank-v3.5"
-    assert provider._api_key == "secret"
-    assert provider._api_base == "https://rerank.example"
-    assert provider._timeout == 12.5
-
-
 def test_unsupported_provider_raises():
     """Unknown provider names fail at the configuration boundary."""
-    with pytest.raises(ValidationError, match="reranker_provider must be one of"):
+    with pytest.raises(ValidationError, match="reranker_provider must be 'fastembed'"):
         _config(reranker_enabled=True, reranker_provider="nope")
 
 
@@ -142,72 +124,7 @@ def test_distinct_cache_dir_does_not_collide():
     assert b.cache_dir == "/tmp/rr-b"
 
 
-def test_distinct_litellm_timeout_does_not_collide():
-    """Two hosted configs differing only in timeout need distinct provider instances."""
-    common = {
-        "reranker_enabled": True,
-        "reranker_provider": "litellm",
-        "reranker_model": "cohere/rerank-v3.5",
-    }
-
-    fast_timeout = create_rerank_provider(_config(**common, reranker_timeout=5.0))
-    slow_timeout = create_rerank_provider(_config(**common, reranker_timeout=45.0))
-
-    assert fast_timeout is not slow_timeout
-
-
-@pytest.mark.parametrize("timeout", [0, -1.0])
-def test_reranker_timeout_must_be_positive(timeout):
-    with pytest.raises(ValidationError, match="reranker_timeout"):
-        _config(reranker_timeout=timeout)
-
-
-def test_litellm_provider_rejects_default_fastembed_model():
-    """Selecting litellm without overriding the model is a footgun; reject it at config."""
-    with pytest.raises(ValidationError, match="requires an explicit reranker_model"):
-        _config(reranker_enabled=True, reranker_provider="litellm")
-
-
-def test_litellm_provider_accepts_explicit_model():
-    """An explicit provider/model model id passes and reaches the provider."""
-    provider = create_rerank_provider(
-        _config(
-            reranker_enabled=True,
-            reranker_provider="litellm",
-            reranker_model="cohere/rerank-v3.5",
-        )
-    )
-    assert isinstance(provider, LiteLLMRerankProvider)
-    assert provider.model_name == "cohere/rerank-v3.5"
-
-
-def test_litellm_provider_normalizes_model_whitespace():
-    """Accepted provider/model identifiers are stored in their routable form."""
-    config = _config(
-        reranker_enabled=True,
-        reranker_provider=" LiteLLM ",
-        reranker_model=" cohere/rerank-v3.5 ",
-    )
-
-    provider = create_rerank_provider(config)
-
-    assert config.reranker_provider == "litellm"
-    assert config.reranker_model == "cohere/rerank-v3.5"
-    assert isinstance(provider, LiteLLMRerankProvider)
-    assert provider.model_name == "cohere/rerank-v3.5"
-
-
-def test_litellm_provider_rejects_unroutable_model_name():
-    """LiteLLM model names include the provider routing prefix."""
-    with pytest.raises(ValidationError, match="requires an explicit reranker_model"):
-        _config(
-            reranker_enabled=True,
-            reranker_provider="litellm",
-            reranker_model="rerank-v3.5",
-        )
-
-
-@pytest.mark.parametrize("provider", ["fastembed", "litellm"])
+@pytest.mark.parametrize("provider", ["fastembed"])
 def test_enabled_provider_rejects_blank_model(provider):
     """Every enabled provider needs a model before its first search."""
     with pytest.raises(ValidationError, match="reranker_model must not be blank"):

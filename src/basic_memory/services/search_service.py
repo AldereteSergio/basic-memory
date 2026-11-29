@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-import logfire
+from basic_memory import telemetry
 
 from basic_memory import db
 from basic_memory.indexing.embedding_index_planning import VECTOR_SYNC_CHUNK_SIZE
@@ -483,7 +483,7 @@ class SearchService:
         )
         has_filters = self._prepared_has_filters(prepared)
 
-        with logfire.span(
+        with telemetry.span(
             "search.execute",
             retrieval_mode=prepared.retrieval_mode.value,
             has_query=has_query,

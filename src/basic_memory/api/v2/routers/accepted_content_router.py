@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-import logfire
+from basic_memory import telemetry
 from basic_memory.deps import NoteContentQueryServiceDep, ProjectExternalIdPathDep, SessionDep
 from basic_memory.schemas.v2.accepted_content import (
     AcceptedNoteContentBatchRequest,
@@ -25,7 +25,7 @@ async def get_accepted_note_content_batch(
     session: SessionDep,
 ) -> AcceptedNoteContentBatchResponse:
     """Return current accepted Markdown for a bounded set of project notes."""
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.get_accepted_note_content_batch",
         entrypoint="api",
         domain="knowledge",

@@ -13,7 +13,7 @@ import aiofiles
 
 import yaml
 
-import logfire
+from basic_memory import telemetry
 from basic_memory import file_utils
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -270,7 +270,7 @@ class FileService:
         full_path = path_obj if path_obj.is_absolute() else self.base_path / path_obj
 
         try:
-            with logfire.span(
+            with telemetry.span(
                 "file_service.write",
                 domain="file_service",
                 action="write",
@@ -405,7 +405,7 @@ class FileService:
         full_path = path_obj if path_obj.is_absolute() else self.base_path / path_obj
 
         try:
-            with logfire.span(
+            with telemetry.span(
                 "file_service.read",
                 domain="file_service",
                 action="read",

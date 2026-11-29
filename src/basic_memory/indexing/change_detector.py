@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from itertools import batched
 from typing import Protocol
 
-import logfire
+from basic_memory import telemetry
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -163,25 +163,25 @@ async def detect_project_file_changes(
     store: ChangeDetectionStore,
 ) -> ChangeReport:
     """Detect project file changes from storage metadata and indexed state."""
-    with logfire.span(
+    with telemetry.span(
         "change_detector.detect_all_changes",
         s3_file_count=len(storage_files),
     ):
         storage_checksum_by_path = storage_checksums_from_sources(storage_files)
         storage_paths = tuple(storage_checksum_by_path)
 
-        with logfire.span("change_detector.get_db_checksums", path_count=len(storage_paths)):
+        with telemetry.span("change_detector.get_db_checksums", path_count=len(storage_paths)):
             db_checksums = await store.load_indexed_file_checksums(storage_paths)
             logger.debug(f"[CHANGE] Fetched {len(db_checksums)} checksums from DB")
 
-        with logfire.span("change_detector.detect_deletes"):
+        with telemetry.span("change_detector.detect_deletes"):
             all_db_paths = await store.load_all_indexed_paths()
 
         move_target_checksums = plan_move_target_checksums(
             storage_checksum_by_path=storage_checksum_by_path,
             db_checksum_by_path=db_checksums,
         )
-        with logfire.span(
+        with telemetry.span(
             "change_detector.detect_moves",
             candidate_count=len(move_target_checksums),
         ):

@@ -22,12 +22,10 @@ def test_measured_model_gets_the_advisory_floor() -> None:
 
 
 def test_other_models_keep_their_search_floor() -> None:
-    openai = BasicMemoryConfig.model_construct(semantic_embedding_provider="openai")
     other_fastembed = BasicMemoryConfig.model_construct(
         semantic_embedding_model="BAAI/bge-base-en-v1.5", semantic_embedding_dimensions=768
     )
 
-    assert similar_notes_min_similarity(openai) is None
     assert similar_notes_min_similarity(other_fastembed) is None
 
 

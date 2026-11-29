@@ -2,7 +2,7 @@
 
 from typing import Any, NotRequired, Protocol, TypedDict
 
-import logfire
+from basic_memory import telemetry
 import yaml
 from httpx import Response
 
@@ -125,7 +125,7 @@ async def read_note_json_by_external_id(
     content-less entities and returns the slice with its document-absolute coordinates. Slices
     carry no frontmatter block, so ``include_frontmatter`` does not apply to them.
     """
-    with logfire.span(
+    with telemetry.span(
         "mcp.read_note.shape_response",
         domain="mcp",
         action="read_note",

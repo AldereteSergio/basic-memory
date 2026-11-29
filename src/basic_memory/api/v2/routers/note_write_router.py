@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import Annotated, assert_never
 
-import logfire
+from basic_memory import telemetry
 from fastapi import APIRouter, HTTPException, Path
 
 from basic_memory.deps import (
@@ -61,7 +61,7 @@ async def write_note(
     app_config: AppConfigDep,
 ) -> WriteNoteResponse:
     """Create at the requested path or replace the note that currently owns it."""
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.write_note",
         entrypoint="api",
         domain="knowledge",

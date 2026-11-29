@@ -9,7 +9,7 @@ from types import TracebackType
 from typing import Literal, Protocol, assert_never
 from uuid import UUID
 
-import logfire
+from basic_memory import telemetry
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -195,7 +195,7 @@ class _TimedCommit[T]:
     ) -> bool | None:
         if exc_type is not None:
             return await self._transaction.__aexit__(exc_type, exc, traceback)
-        with logfire.span("note write commits accepted transaction"):
+        with telemetry.span("note write commits accepted transaction"):
             return await self._transaction.__aexit__(None, None, None)
 
 
@@ -307,7 +307,7 @@ class NoteContentMutationService:
         cache_change: ReadCacheChangeRecorder,
     ) -> AcceptedNoteChange:
         """Run post-commit derived work, record what it made stale, expose the response."""
-        with logfire.span("note write finishes accepted mutation"):
+        with telemetry.span("note write finishes accepted mutation"):
             return await self._finish_mutation_steps(result, cache_change)
 
     async def _finish_mutation_steps(
@@ -318,7 +318,7 @@ class NoteContentMutationService:
         """The post-commit steps `_finish_mutation` times as one span."""
         if result.search_row is not None:
             try:
-                with logfire.span("note write refreshes search index"):
+                with telemetry.span("note write refreshes search index"):
                     await refresh_accepted_note_search_index(
                         self.session_maker,
                         row=result.search_row,
@@ -336,7 +336,7 @@ class NoteContentMutationService:
                     result.search_row.entity_id,
                 )
         try:
-            with logfire.span("note write publishes relations"):
+            with telemetry.span("note write publishes relations"):
                 detached_note_ids = await self._publish_relation_generation(
                     result.relation_publication
                 )
@@ -356,7 +356,7 @@ class NoteContentMutationService:
                 publication.generation if publication is not None else None,
             )
         else:
-            with logfire.span("note write reads linked notes"):
+            with telemetry.span("note write reads linked notes"):
                 linked_note_ids = await self._linked_note_ids(result)
             cache_change.record(
                 accepted_note_read_cache_change(
@@ -412,13 +412,13 @@ class NoteContentMutationService:
             yield recorder
         except AcceptedNoteMutationRejected:
             # A rejection commits nothing of its own.
-            with logfire.span("note write invalidates read cache"):
+            with telemetry.span("note write invalidates read cache"):
                 await finish_read_cache_invalidation(read_cache, project_external_id, freshened)
             raise
         except BaseException:
             # Transaction exit can raise after its commit reached the database, and
             # nothing describes that commit, so retire the whole project.
-            with logfire.span("note write invalidates read cache"):
+            with telemetry.span("note write invalidates read cache"):
                 await finish_project_read_cache_invalidation(read_cache, project_external_id)
             raise
         change = recorder.change
@@ -426,7 +426,7 @@ class NoteContentMutationService:
             # Every accepted mutation records itself in _finish_mutation; one that did
             # not is a gap in this service, and must not leave older reads visible.
             change = ReadCacheChange.whole_project()
-        with logfire.span("note write invalidates read cache"):
+        with telemetry.span("note write invalidates read cache"):
             await finish_read_cache_invalidation(
                 read_cache, project_external_id, change | freshened
             )
@@ -448,7 +448,7 @@ class NoteContentMutationService:
         )
         if self.actor_resolver is None:
             return requested
-        with logfire.span("note write resolves actor"):
+        with telemetry.span("note write resolves actor"):
             return self.actor_resolver.resolve_mutation_actor(
                 mutation_kind=mutation_kind,
                 requested=requested,
@@ -465,7 +465,7 @@ class NoteContentMutationService:
             return ReadCacheChange()
 
         try:
-            with logfire.span("note write freshens existing note content"):
+            with telemetry.span("note write freshens existing note content"):
                 return await self.content_freshener.freshen_note_content(
                     project_external_id=project_external_id,
                     entity_external_id=entity_external_id,
@@ -734,7 +734,7 @@ class NoteContentMutationService:
                 kind = "update"
             case _:
                 assert_never(request)
-        with logfire.span("note write accepts {mutation_kind}", mutation_kind=kind):
+        with telemetry.span("note write accepts {mutation_kind}", mutation_kind=kind):
             return await self._accept_write_steps(request, kind)
 
     async def _accept_write_steps(
@@ -767,14 +767,14 @@ class NoteContentMutationService:
                 project_external_id=request.project_external_id,
                 entity_external_id=request.entity_external_id,
             )
-        with logfire.span("note write scopes read cache changes"):
+        with telemetry.span("note write scopes read cache changes"):
             async with self._mutation_cache_scope(
                 request.project_external_id,
                 freshened=freshened,
             ) as cache_change:
-                with logfire.span("note write runs accept transaction"):
+                with telemetry.span("note write runs accept transaction"):
                     async with accepted_note_transaction(self.session_maker) as session:
-                        with logfire.span(
+                        with telemetry.span(
                             "note write applies accepted {mutation_kind}", mutation_kind=kind
                         ):
                             match request:
@@ -792,7 +792,7 @@ class NoteContentMutationService:
                                     )
                                 case _:
                                     assert_never(request)
-                        with logfire.span("note write runs accepted mutation hook"):
+                        with telemetry.span("note write runs accepted mutation hook"):
                             await self.on_accepted_mutation(
                                 session,
                                 project_external_id=request.project_external_id,
@@ -828,7 +828,7 @@ class NoteContentMutationService:
         lost compare-and-set to the same structured 409, so every guarded
         refusal comes from one place.
         """
-        with logfire.span("note write accepts {mutation_kind}", mutation_kind="edit"):
+        with telemetry.span("note write accepts {mutation_kind}", mutation_kind="edit"):
             return await self._edit_note_steps(
                 project_external_id=project_external_id,
                 entity_external_id=entity_external_id,
@@ -865,14 +865,14 @@ class NoteContentMutationService:
                 project_external_id=project_external_id,
                 entity_external_id=entity_external_id,
             )
-            with logfire.span("note write scopes read cache changes"):
+            with telemetry.span("note write scopes read cache changes"):
                 async with self._mutation_cache_scope(
                     project_external_id,
                     freshened=freshened,
                 ) as cache_change:
-                    with logfire.span("note write runs accept transaction"):
+                    with telemetry.span("note write runs accept transaction"):
                         async with accepted_note_transaction(self.session_maker) as session:
-                            with logfire.span(
+                            with telemetry.span(
                                 "note write applies accepted {mutation_kind}", mutation_kind="edit"
                             ):
                                 result = await run_accepted_note_edit(
@@ -892,7 +892,7 @@ class NoteContentMutationService:
                                     ),
                                     dependencies=self.mutation_dependencies,
                                 )
-                            with logfire.span("note write runs accepted mutation hook"):
+                            with telemetry.span("note write runs accepted mutation hook"):
                                 await self.on_accepted_mutation(
                                     session,
                                     project_external_id=project_external_id,

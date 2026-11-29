@@ -22,7 +22,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request, Response, 
 from loguru import logger
 from pydantic import Field, TypeAdapter
 
-import logfire
+from basic_memory import telemetry
 from basic_memory import db
 from basic_memory.file_utils import has_frontmatter
 from basic_memory.services.exceptions import AmbiguousIdentifierError
@@ -199,7 +199,7 @@ async def get_graph(
     Returns a flat node/edge structure optimized for rendering with graph libraries.
     Only includes resolved relations (where to_id is not null).
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.get_graph",
         entrypoint="api",
         domain="knowledge",
@@ -245,7 +245,7 @@ async def get_orphan_entities(
     session: SessionDep,
 ) -> OrphanEntitiesResponse:
     """Return entities that have no incoming or outgoing relations."""
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.get_orphans",
         entrypoint="api",
         domain="knowledge",
@@ -329,7 +329,7 @@ async def resolve_identifier(
             "resolution_method": "permalink"
         }
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.resolve_entity",
         entrypoint="api",
         domain="knowledge",
@@ -465,7 +465,7 @@ async def place_note(
     canonical note state -- accepted notes and storage -- rather than the index (#1775). A caller probes the readings for files not
     indexed yet before it creates anything.
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.place_note",
         entrypoint="api",
         domain="knowledge",
@@ -547,7 +547,7 @@ async def resolve_link(
     Only answers in the route project are cached: a cross-project answer depends on the
     target project's names, which the route project's names group does not track.
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.resolve_link",
         entrypoint="api",
         domain="knowledge",
@@ -693,7 +693,7 @@ async def index_file(
             non-normalized segments, matches the project ignore rules, or is
             not markdown, 404 if the file does not exist on disk
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.index_file",
         entrypoint="api",
         domain="knowledge",
@@ -984,7 +984,7 @@ async def get_entity_by_id(
         HTTPException: 404 if entity or requested section not found, 422 for
             malformed or conflicting slice params
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.get_entity",
         entrypoint="api",
         domain="knowledge",
@@ -1039,7 +1039,7 @@ async def create_entity(
     Returns:
         Created entity with generated external_id (UUID) and file content
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.create_entity",
         entrypoint="api",
         domain="knowledge",
@@ -1114,7 +1114,7 @@ async def update_entity_by_id(
     Returns:
         Updated entity with file content
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.update_entity",
         entrypoint="api",
         domain="knowledge",
@@ -1194,7 +1194,7 @@ async def edit_entity_by_id(
     Raises:
         HTTPException: 404 if entity not found, 400 if edit fails
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.edit_entity",
         entrypoint="api",
         domain="knowledge",
@@ -1269,7 +1269,7 @@ async def delete_entity_by_id(
     Note: Returns deleted=False if entity doesn't exist (idempotent), unless
     base_checksum pins a revision, which then refuses with a 409.
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.delete_entity",
         entrypoint="api",
         domain="knowledge",
@@ -1337,7 +1337,7 @@ async def move_entity(
     Returns:
         Updated entity with new file path
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.move_entity",
         entrypoint="api",
         domain="knowledge",
@@ -1402,7 +1402,7 @@ async def move_directory(
     Returns:
         DirectoryMoveResult with counts and details of moved files
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.move_directory",
         entrypoint="api",
         domain="knowledge",
@@ -1474,7 +1474,7 @@ async def delete_directory(
     Returns:
         JSON payload with counts and runtime file cleanup status
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.knowledge.delete_directory",
         entrypoint="api",
         domain="knowledge",

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Annotated, Any, AsyncIterator, Callable, Optio
 from httpx import ASGITransport, AsyncClient, Timeout
 from loguru import logger
 
-import logfire
+from basic_memory import telemetry
 from basic_memory.user_agent import BASIC_MEMORY_USER_AGENT
 from basic_memory.config import (
     BasicMemoryConfig,
@@ -313,7 +313,7 @@ async def _asgi_client(timeout: Timeout) -> AsyncIterator[AsyncClient]:
 
 async def _resolve_cloud_token(config) -> str:
     """Resolve cloud token with API key preferred, OAuth fallback."""
-    with logfire.span(
+    with telemetry.span(
         "routing.resolve_cloud_credentials",
         has_api_key=bool(config.cloud_api_key),
     ):

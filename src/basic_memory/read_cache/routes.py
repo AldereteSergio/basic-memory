@@ -31,12 +31,12 @@ from hashlib import blake2b
 from typing import Any, Literal, Protocol, override
 from urllib.parse import urlencode
 
-import logfire
+from basic_memory import telemetry
 from fastapi import Depends, Request, Response
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
-from opentelemetry import trace
-from opentelemetry.trace import Span
+from basic_memory.telemetry import trace
+from basic_memory.telemetry import Span
 from loguru import logger
 from pydantic import TypeAdapter
 from redis.exceptions import RedisError
@@ -115,7 +115,7 @@ class RenderedRead(Protocol):
         ...
 
 
-_read_cache_lookups = logfire.metric_counter(
+_read_cache_lookups = telemetry.metric_counter(
     "read_cache.lookups",
     unit="1",
     description="Cached-read lookups by operation, group kind and outcome",

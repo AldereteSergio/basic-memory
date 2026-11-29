@@ -16,7 +16,7 @@ from fastapi import APIRouter, Header, HTTPException, Request, Response, Path
 from loguru import logger
 from pydantic import BaseModel, ConfigDict
 
-import logfire
+from basic_memory import telemetry
 from basic_memory import db
 from basic_memory.deps import (
     ProjectConfigV2ExternalDep,
@@ -210,7 +210,7 @@ async def get_resource_content(
     Raises:
         HTTPException: 404 if entity or file not found
     """
-    with logfire.span(
+    with telemetry.span(
         "api.request.resource.get_content",
         entrypoint="api",
         domain="resource",
@@ -235,7 +235,7 @@ async def get_resource_content(
                 )
                 return _content_response(resource, range_header)
 
-            with logfire.span(
+            with telemetry.span(
                 "api.resource.get_content.load_entity",
                 domain="resource",
                 action="get_content",
@@ -251,7 +251,7 @@ async def get_resource_content(
             entity_file_path = entity.file_path
             entity_db_id = entity.id
 
-        with logfire.span(
+        with telemetry.span(
             "api.resource.get_content.validate_path",
             domain="resource",
             action="get_content",
@@ -266,7 +266,7 @@ async def get_resource_content(
                     detail="Entity contains invalid file path",
                 )
 
-        with logfire.span(
+        with telemetry.span(
             "api.resource.get_content.ensure_exists",
             domain="resource",
             action="get_content",
@@ -278,7 +278,7 @@ async def get_resource_content(
                     detail=f"File not found: {entity_file_path}",
                 )
 
-        with logfire.span(
+        with telemetry.span(
             "api.resource.get_content.read_content",
             domain="resource",
             action="get_content",

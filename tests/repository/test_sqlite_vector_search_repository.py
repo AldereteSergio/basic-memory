@@ -19,7 +19,6 @@ from basic_memory.indexing.embedding_index_planning import (
     run_embedding_index,
 )
 from basic_memory.repository.embedding_provider import EmbeddingProvider
-from basic_memory.repository.litellm_provider import LiteLLMEmbeddingProvider
 from basic_memory.repository.prefixing_provider import PrefixingEmbeddingProvider
 from basic_memory.repository import search_repository_base as search_repository_base_module
 from basic_memory.repository.search_index_row import SearchIndexRow
@@ -1963,47 +1962,6 @@ async def test_sqlite_stale_prefetched_prepare_does_not_publish_an_obsolete_chun
     assert len(manifest_rows) == 1
     unchanged = await search_repository.sync_entity_vectors_batch([121])
     assert unchanged.embedding_jobs_total == 0
-
-
-def test_sqlite_embedding_model_key_includes_litellm_role_settings():
-    """LiteLLM role changes should invalidate previously embedded document chunks."""
-    repo = _make_sqlite_repo_for_unit_tests()
-    repo._embedding_provider = LiteLLMEmbeddingProvider(
-        model_name="nvidia_nim/nvidia/embed-qa-4",
-        dimensions=1024,
-        document_input_type="passage",
-        query_input_type="query",
-    )
-    passage_query_key = repo._embedding_model_key()
-
-    repo._embedding_provider = LiteLLMEmbeddingProvider(
-        model_name="nvidia_nim/nvidia/embed-qa-4",
-        dimensions=1024,
-        document_input_type="document",
-        query_input_type="query",
-    )
-    document_query_key = repo._embedding_model_key()
-
-    assert passage_query_key != document_query_key
-    assert "document_input_type=passage" in passage_query_key
-    assert "query_input_type=query" in passage_query_key
-
-
-def test_sqlite_embedding_model_key_ignores_litellm_api_base():
-    """LiteLLM endpoint routing is not part of stored vector identity."""
-    repo = _make_sqlite_repo_for_unit_tests()
-    repo._embedding_provider = LiteLLMEmbeddingProvider(dimensions=3)
-    default_endpoint_key = repo._embedding_model_key()
-
-    repo._embedding_provider = LiteLLMEmbeddingProvider(
-        dimensions=3,
-        api_base="http://token@example.test/v1",
-    )
-    custom_endpoint_key = repo._embedding_model_key()
-
-    assert default_endpoint_key == custom_endpoint_key
-    assert "api_base" not in custom_endpoint_key
-    assert "token@example.test" not in custom_endpoint_key
 
 
 def test_sqlite_embedding_model_key_includes_literal_prefixes():

@@ -3,7 +3,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any, Protocol, Optional, List, Sequence
 
-import logfire
+from basic_memory import telemetry
 from fastapi import HTTPException
 from loguru import logger
 from sqlalchemy.exc import DBAPIError
@@ -151,7 +151,7 @@ async def to_graph_context(
     page: Optional[int] = None,
     page_size: Optional[int] = None,
 ) -> GraphContext:
-    with logfire.span(
+    with telemetry.span(
         "memory.hydrate_context",
         domain="memory",
         action="build_context",
@@ -188,7 +188,7 @@ async def to_graph_context(
         entity_title_lookup: dict[int, str] = {}
         entity_external_id_lookup: dict[int, str] = {}
         if entity_ids_needed:
-            with logfire.span(
+            with telemetry.span(
                 "memory.hydrate_context.lookup_entities",
                 domain="memory",
                 action="build_context",
@@ -265,7 +265,7 @@ async def to_graph_context(
                         created_at=item.created_at,
                     )
 
-        with logfire.span(
+        with telemetry.span(
             "memory.hydrate_context.shape_results",
             domain="memory",
             action="build_context",
@@ -357,7 +357,7 @@ async def load_temporal_metadata(
     if not sources:
         return {}
 
-    with logfire.span(
+    with telemetry.span(
         "search.hydrate_results.fetch_temporal",
         domain="search",
         action="search",
@@ -384,7 +384,7 @@ async def to_search_results(
     ``project_external_ids`` maps each row's project to its external id; a caller
     that knows the projects passes it and results carry both identities.
     """
-    with logfire.span(
+    with telemetry.span(
         "search.hydrate_results",
         domain="search",
         action="search",
@@ -401,7 +401,7 @@ async def to_search_results(
 
         # Single batch fetch for all entities
         entities_by_id: dict[int, Any] = {}
-        with logfire.span(
+        with telemetry.span(
             "search.hydrate_results.fetch_entities",
             domain="search",
             action="search",
@@ -414,7 +414,7 @@ async def to_search_results(
             )
 
         search_results = []
-        with logfire.span(
+        with telemetry.span(
             "search.hydrate_results.shape_results",
             domain="search",
             action="search",
