@@ -35,7 +35,7 @@ from basic_memory.repository.search_scope import ProjectScope
 from basic_memory.repository.semantic_vector_index import VectorAdmission
 from basic_memory.runtime.vector_sync import VectorSyncBatchResult
 from basic_memory.schemas.search import SearchItemType, SearchRetrievalMode
-from typing import Any, override
+from typing import Any
 
 
 pytestmark = pytest.mark.postgres

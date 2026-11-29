@@ -1350,8 +1350,6 @@ async def test_prepare_window_uses_entity_local_timing_after_shared_reads(monkey
     assert [result.prepare_seconds for result in prepared_results] == [2.0, 2.0]
 
 
-
-
 @pytest.mark.asyncio
 async def test_sync_entity_vectors_batch_logs_resolved_fastembed_runtime_settings(monkeypatch):
     """Batch start should log the resolved FastEmbed knobs that shape this run."""

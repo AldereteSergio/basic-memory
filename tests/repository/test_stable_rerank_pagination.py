@@ -5,10 +5,8 @@ and the prefix must still be the one every shallower page reranked. These tests 
 through real SQLite and Postgres retrieval and count the retrieval spans per request.
 """
 
-import json
 import math
 import zlib
-from collections import Counter
 from collections.abc import Awaitable, Callable
 from typing import Any, override
 
@@ -21,7 +19,6 @@ from basic_memory.repository.search_reader import (
     HydratedChunk,
     SearchReader,
     SemanticSearch,
-    VectorRetrieval,
 )
 from basic_memory.repository.search_scope import ProjectScope
 from basic_memory.schemas.search import SearchRetrievalMode
@@ -131,8 +128,6 @@ def _scoped_route(repo: BackendSearchRepository, mode: SearchRetrievalMode) -> P
         )
 
     return page
-
-
 
 
 def _stub_vector_stream(monkeypatch: pytest.MonkeyPatch, stream: list[HydratedChunk]) -> list[int]:
@@ -270,5 +265,3 @@ async def test_fixed_prefix_keeps_the_passages_the_fixed_window_read(
     assert reranker.document_batches[0] == reranker.document_batches[1]
     assert any("ORIGINAL PASSAGE" in doc for doc in reranker.document_batches[0])
     assert all("LATER PASSAGE" not in doc for batch in reranker.document_batches for doc in batch)
-
-

@@ -70,8 +70,6 @@ def test_a_logged_traceback_does_not_repr_frame_values(production_sinks):
     assert "Traceback" in text and "RuntimeError: boom" in text
 
 
-
-
 @pytest.mark.asyncio
 async def test_an_unhandled_request_exception_does_not_repr_frame_values(
     app: FastAPI, v2_project_url, production_sinks

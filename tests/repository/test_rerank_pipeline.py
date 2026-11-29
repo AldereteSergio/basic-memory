@@ -696,8 +696,6 @@ async def test_hybrid_search_reranks_once(rerank_search_repository):
     assert reranker.calls == 1
 
 
-
-
 @pytest.mark.asyncio
 async def test_hybrid_search_preserves_candidate_windows(
     rerank_search_repository,

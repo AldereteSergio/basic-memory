@@ -250,5 +250,3 @@ def test_setup_logging_suppresses_noisy_loggers(monkeypatch) -> None:
     finally:
         httpx_logger.setLevel(original_httpx_level)
         watchfiles_logger.setLevel(original_watchfiles_level)
-
-

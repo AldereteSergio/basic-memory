@@ -1,7 +1,7 @@
 """Malformed memory-JSON must be rejected before the first file mutation."""
 
 import json
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 from httpx import AsyncClient
 import pytest
@@ -53,5 +53,3 @@ async def test_memory_json_storage_failure_remains_a_server_failure(
 
     assert response.status_code == 500
     write.assert_awaited_once()
-
-

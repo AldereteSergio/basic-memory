@@ -617,5 +617,3 @@ class _TimedOutRanking(FakeSession):
         if "chunk_rank" in str(statement):
             raise TimeoutError
         return await super().execute(statement, params)
-
-
