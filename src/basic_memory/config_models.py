@@ -293,36 +293,12 @@ class BasicMemoryConfig(BaseSettings):
         default="bge-small-en-v1.5",
         description="Embedding model identifier used by the local provider.",
     )
-    semantic_embedding_api_base: str | None = Field(
-        default=None,
-        description=(
-            "Optional custom API base URL for the openai or litellm embedding "
-            "provider. Use this for OpenAI-compatible local or self-hosted "
-            "embedding servers (llama.cpp, vLLM, TEI, LM Studio, Ollama)."
-        ),
-    )
-    semantic_embedding_api_key: str | None = Field(
-        default=None,
-        description=(
-            "Optional API key passed directly to the openai or litellm embedding "
-            "provider. When unset, the openai provider falls back to OPENAI_API_KEY "
-            "and litellm resolves provider credential environment variables."
-        ),
-    )
     semantic_embedding_dimensions: int | None = Field(
         default=None,
         description=(
             "Embedding vector dimensions. Uses provider defaults when unset "
             "(384 for FastEmbed, 1536 for OpenAI and LiteLLM OpenAI default); "
             "required for custom LiteLLM models."
-        ),
-    )
-    semantic_embedding_forward_dimensions: bool | None = Field(
-        default=None,
-        description=(
-            "LiteLLM-only override for sending semantic_embedding_dimensions as a "
-            "provider-side output-size request parameter. When unset, Basic Memory "
-            "auto-detects model strings such as text-embedding-3."
         ),
     )
     # Trigger: full local rebuilds spend most of their time waiting behind shared
@@ -335,25 +311,6 @@ class BasicMemoryConfig(BaseSettings):
         default=2,
         description="Batch size for embedding generation.",
         gt=0,
-    )
-    semantic_embedding_request_concurrency: int = Field(
-        default=4,
-        description="Maximum number of concurrent provider requests for batched embedding generation when the active provider supports request-level concurrency.",
-        gt=0,
-    )
-    semantic_embedding_document_input_type: str | None = Field(
-        default=None,
-        description=(
-            "Optional LiteLLM input_type for indexed document/passages. "
-            "Use with asymmetric embedding models such as Cohere or NVIDIA retrieval models."
-        ),
-    )
-    semantic_embedding_query_input_type: str | None = Field(
-        default=None,
-        description=(
-            "Optional LiteLLM input_type for search queries. "
-            "Use with asymmetric embedding models such as Cohere or NVIDIA retrieval models."
-        ),
     )
     semantic_embedding_document_prefix: str | None = Field(
         default=None,
@@ -431,7 +388,7 @@ class BasicMemoryConfig(BaseSettings):
     )
     reranker_provider: str = Field(
         default="fastembed",
-        description="Reranker provider: 'fastembed' (local ONNX cross-encoder) or 'litellm' "
+        description="Reranker provider. This build supports only 'fastembed' (local ONNX cross-encoder). "
         "(Cohere/Jina/Voyage/etc. via API).",
     )
     reranker_model: str = Field(
@@ -449,22 +406,6 @@ class BasicMemoryConfig(BaseSettings):
         "own token limit. To reduce rerank latency generally, lower reranker_candidates; the "
         "cap only matters for long documents.",
         ge=0,
-    )
-    reranker_timeout: float = Field(
-        default=30.0,
-        description="Maximum seconds allowed for each LiteLLM rerank request. "
-        "FastEmbed runs locally and ignores this setting.",
-        gt=0,
-    )
-    reranker_api_base: str | None = Field(
-        default=None,
-        description="Optional custom API base URL for the litellm reranker provider "
-        "(self-hosted OpenAI-compatible rerank endpoints).",
-    )
-    reranker_api_key: str | None = Field(
-        default=None,
-        description="Optional API key passed to the litellm reranker provider. When unset, "
-        "litellm resolves credentials from provider environment variables.",
     )
     reranker_candidates: int = Field(
         default=20,
@@ -966,6 +907,22 @@ class BasicMemoryConfig(BaseSettings):
         ]
 
     @model_validator(mode="after")
+    def validate_embedding_provider(self) -> "BasicMemoryConfig":
+        """Reject remote embedding providers: this build is local-only.
+
+        Failing here beats silently falling back to local embeddings, which would
+        re-embed the whole corpus under a different identity.
+        """
+        provider = self.semantic_embedding_provider.strip().lower()
+        if provider != "fastembed":
+            raise ValueError(
+                "semantic_embedding_provider must be 'fastembed' in this build "
+                f"(got {provider!r}): remote embedding providers are not available."
+            )
+        self.semantic_embedding_provider = provider
+        return self
+
+    @model_validator(mode="after")
     def validate_reranker_config(self) -> "BasicMemoryConfig":
         """Fail fast on reranker configs that cannot work.
 
@@ -977,8 +934,11 @@ class BasicMemoryConfig(BaseSettings):
         if not self.reranker_enabled:
             return self
         provider = self.reranker_provider.strip().lower()
-        if provider not in {"fastembed", "litellm"}:
-            raise ValueError("reranker_provider must be one of: fastembed, litellm")
+        if provider != "fastembed":
+            raise ValueError(
+                "reranker_provider must be 'fastembed' in this build: "
+                f"remote rerankers are not available (got {provider!r})"
+            )
         model = self.reranker_model.strip()
         if not model:
             raise ValueError("reranker_model must not be blank when reranker_enabled=True")
@@ -1001,20 +961,6 @@ class BasicMemoryConfig(BaseSettings):
                 raise ValueError(
                     f"Unsupported FastEmbed reranker model {model!r}. "
                     f"Supported models: {supported_names}"
-                )
-        if provider == "litellm" and model == DEFAULT_FASTEMBED_RERANK_MODEL:
-            raise ValueError(
-                "reranker_provider='litellm' requires an explicit reranker_model in "
-                "'provider/model' form (e.g. 'cohere/rerank-v3.5'); the default "
-                f"{DEFAULT_FASTEMBED_RERANK_MODEL!r} is a local fastembed model "
-                "litellm cannot route."
-            )
-        if provider == "litellm":
-            provider_name, separator, model_name = model.partition("/")
-            if not separator or not provider_name or not model_name:
-                raise ValueError(
-                    "reranker_provider='litellm' requires an explicit reranker_model in "
-                    "'provider/model' form (e.g. 'cohere/rerank-v3.5')."
                 )
         return self
 

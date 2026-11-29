@@ -13,8 +13,6 @@ SECRET_FIELDS = frozenset(
     {
         "cloud_api_key",
         "milvus_token",
-        "reranker_api_key",
-        "semantic_embedding_api_key",
     }
 )
 
@@ -25,8 +23,6 @@ URL_FIELDS = frozenset(
         "database_url",
         "milvus_uri",
         "redis_url",
-        "reranker_api_base",
-        "semantic_embedding_api_base",
     }
 )
 

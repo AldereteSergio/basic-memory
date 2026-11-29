@@ -1,6 +1,5 @@
 """Factory for creating configured semantic embedding providers."""
 
-import hashlib
 import os
 from threading import Lock
 
@@ -8,10 +7,6 @@ from loguru import logger
 
 from basic_memory.config import BasicMemoryConfig, default_fastembed_cache_dir
 from basic_memory.repository.embedding_provider import EmbeddingProvider
-from basic_memory.repository.openai_provider import (
-    effective_openai_base_url,
-    openai_embedding_identity,
-)
 from basic_memory.repository.prefixing_provider import (
     PrefixingEmbeddingProvider,
     embedding_prefix_digest,
@@ -31,14 +26,8 @@ from typing import Any
 type ProviderCacheKey = tuple[
     str,
     str,
-    str | None,
-    str | None,
     int | None,
-    bool | None,
     int,
-    int,
-    str | None,
-    str | None,
     str | None,
     str | None,
     str,
@@ -47,13 +36,6 @@ type ProviderCacheKey = tuple[
 _EMBEDDING_PROVIDER_CACHE: dict[ProviderCacheKey, EmbeddingProvider] = {}
 _EMBEDDING_PROVIDER_CACHE_LOCK = Lock()
 _FASTEMBED_MAX_THREADS = 8
-
-
-def _sensitive_value_digest(value: str | None) -> str | None:
-    """Return a stable non-secret token for process-local cache diagnostics."""
-    if not value:
-        return None
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def _resolve_cache_dir(app_config: BasicMemoryConfig) -> str:
@@ -109,34 +91,17 @@ def _resolve_fastembed_runtime_knobs(
 
 
 def _provider_cache_key(app_config: BasicMemoryConfig) -> ProviderCacheKey:
-    """Build a stable cache key from process-local embedding provider config.
+    """Key on the fields that change the loaded provider's identity.
 
-    Uses the *resolved* cache dir - not the raw config field - so different
-    FASTEMBED_CACHE_PATH values produce distinct cache keys even when the
-    config field itself is unset.
-
-    Deliberately excludes the FastEmbed thread/parallel knobs: they tune ONNX
-    execution, not which model weights are loaded, and resolving them from the
-    runtime CPU budget makes the key drift between calls in a container (#872).
+    Thread/parallel knobs stay out: they change ONNX execution only, not the
+    loaded weights, and a drifting CPU thread budget used to reload the model
+    (#872).
     """
-    provider_name = app_config.semantic_embedding_provider.strip().lower()
-    api_base_digest = None
-    api_key_digest = None
-    if provider_name in {"openai", "litellm"}:
-        api_base_digest = _sensitive_value_digest(app_config.semantic_embedding_api_base)
-        api_key_digest = _sensitive_value_digest(app_config.semantic_embedding_api_key)
-
     return (
-        provider_name,
+        app_config.semantic_embedding_provider.strip().lower(),
         app_config.semantic_embedding_model,
-        api_base_digest,
-        api_key_digest,
         app_config.semantic_embedding_dimensions,
-        app_config.semantic_embedding_forward_dimensions,
         app_config.semantic_embedding_batch_size,
-        app_config.semantic_embedding_request_concurrency,
-        app_config.semantic_embedding_document_input_type,
-        app_config.semantic_embedding_query_input_type,
         embedding_prefix_digest(app_config.semantic_embedding_document_prefix),
         embedding_prefix_digest(app_config.semantic_embedding_query_prefix),
         _resolve_cache_dir(app_config),
@@ -150,57 +115,23 @@ def reset_embedding_provider_cache() -> None:
 
 
 def configured_embedding_provider_identity(app_config: BasicMemoryConfig) -> str:
-    """Resolve the persisted embedding identity without constructing a provider."""
+    """Resolve the persisted embedding identity without constructing a provider.
+
+    This build ships the local FastEmbed provider only. Any other configured
+    provider fails loudly instead of silently falling back to local embeddings,
+    which would otherwise re-embed the corpus under a different identity.
+    """
     provider_name = app_config.semantic_embedding_provider.strip().lower()
-    configured_dimensions = app_config.semantic_embedding_dimensions
-
-    if provider_name == "fastembed":
-        provider_type_name = "FastEmbedEmbeddingProvider"
-        model_name = app_config.semantic_embedding_model
-        dimensions = configured_dimensions or 384
-        provider_identity = f"{model_name}:{dimensions}"
-    elif provider_name == "openai":
-        provider_type_name = "OpenAIEmbeddingProvider"
-        model_name = app_config.semantic_embedding_model or "text-embedding-3-small"
-        if model_name == "bge-small-en-v1.5":
-            model_name = "text-embedding-3-small"
-        dimensions = configured_dimensions or 1536
-        provider_identity = openai_embedding_identity(
-            model_name=model_name,
-            dimensions=dimensions,
-            api_base=effective_openai_base_url(app_config.semantic_embedding_api_base),
-        )
-    elif provider_name == "litellm":
-        from basic_memory.repository.litellm_provider import (
-            _default_input_types,
-            litellm_embedding_identity,
+    if provider_name != "fastembed":
+        raise ValueError(
+            "semantic_embedding_provider must be 'fastembed' in this build "
+            f"(got {provider_name!r}): remote embedding providers are not available."
         )
 
-        provider_type_name = "LiteLLMEmbeddingProvider"
-        model_name = app_config.semantic_embedding_model or "openai/text-embedding-3-small"
-        if model_name == "bge-small-en-v1.5":
-            model_name = "openai/text-embedding-3-small"
-        if configured_dimensions is None and model_name != "openai/text-embedding-3-small":
-            raise ValueError(
-                "semantic_embedding_dimensions must be set when "
-                "semantic_embedding_provider='litellm' uses a non-default model. "
-                f"Configured model: {model_name!r}."
-            )
-        dimensions = configured_dimensions or 1536
-        default_document_input_type, default_query_input_type = _default_input_types(model_name)
-        provider_identity = litellm_embedding_identity(
-            model_name=model_name,
-            dimensions=dimensions,
-            document_input_type=(
-                app_config.semantic_embedding_document_input_type or default_document_input_type
-            ),
-            query_input_type=(
-                app_config.semantic_embedding_query_input_type or default_query_input_type
-            ),
-            forward_dimensions=app_config.semantic_embedding_forward_dimensions,
-        )
-    else:
-        raise ValueError(f"Unsupported semantic embedding provider: {provider_name}")
+    provider_type_name = "FastEmbedEmbeddingProvider"
+    model_name = app_config.semantic_embedding_model
+    dimensions = app_config.semantic_embedding_dimensions or 384
+    provider_identity = f"{model_name}:{dimensions}"
 
     document_prefix = normalize_embedding_prefix(app_config.semantic_embedding_document_prefix)
     query_prefix = normalize_embedding_prefix(app_config.semantic_embedding_query_prefix)
@@ -244,70 +175,32 @@ def create_embedding_provider(app_config: BasicMemoryConfig) -> EmbeddingProvide
 
     provider: EmbeddingProvider
     provider_name = app_config.semantic_embedding_provider.strip().lower()
-    if provider_name == "fastembed":
-        # Deferred import: fastembed (and its onnxruntime dep) may not be installed
-        from basic_memory.repository.fastembed_provider import FastEmbedEmbeddingProvider
-
-        resolved_threads, resolved_parallel = _resolve_fastembed_runtime_knobs(app_config)
-        # Trigger: cache_dir is resolved rather than passed through directly.
-        # Why: FastEmbed's own default caches to <system tmp>/fastembed_cache,
-        #      which disappears in sandboxed MCP runtimes (e.g. Codex CLI). See #741.
-        # Outcome: always pass an explicit, user-writable cache dir so the ONNX
-        #          model persists across runs.
-        extra_kwargs["cache_dir"] = _resolve_cache_dir(app_config)
-        if resolved_threads is not None:
-            extra_kwargs["threads"] = resolved_threads
-        if resolved_parallel is not None:
-            extra_kwargs["parallel"] = resolved_parallel
-
-        provider = FastEmbedEmbeddingProvider(
-            model_name=app_config.semantic_embedding_model,
-            batch_size=app_config.semantic_embedding_batch_size,
-            **extra_kwargs,
+    if provider_name != "fastembed":
+        raise ValueError(
+            "semantic_embedding_provider must be 'fastembed' in this build "
+            f"(got {provider_name!r}): remote embedding providers are not available."
         )
-    elif provider_name == "openai":
-        # Deferred import: openai may not be installed
-        from basic_memory.repository.openai_provider import OpenAIEmbeddingProvider
 
-        model_name = app_config.semantic_embedding_model or "text-embedding-3-small"
-        if model_name == "bge-small-en-v1.5":
-            model_name = "text-embedding-3-small"
-        provider = OpenAIEmbeddingProvider(
-            model_name=model_name,
-            api_key=app_config.semantic_embedding_api_key,
-            base_url=app_config.semantic_embedding_api_base,
-            batch_size=app_config.semantic_embedding_batch_size,
-            request_concurrency=app_config.semantic_embedding_request_concurrency,
-            **extra_kwargs,
-        )
-    elif provider_name == "litellm":
-        from basic_memory.repository.litellm_provider import LiteLLMEmbeddingProvider
+    # Deferred import: fastembed (and its onnxruntime dep) may not be installed
+    from basic_memory.repository.fastembed_provider import FastEmbedEmbeddingProvider
 
-        model_name = app_config.semantic_embedding_model or "openai/text-embedding-3-small"
-        if model_name == "bge-small-en-v1.5":
-            model_name = "openai/text-embedding-3-small"
-        if (
-            app_config.semantic_embedding_dimensions is None
-            and model_name != "openai/text-embedding-3-small"
-        ):
-            raise ValueError(
-                "semantic_embedding_dimensions must be set when "
-                "semantic_embedding_provider='litellm' uses a non-default model. "
-                f"Configured model: {model_name!r}."
-            )
-        provider = LiteLLMEmbeddingProvider(
-            model_name=model_name,
-            api_key=app_config.semantic_embedding_api_key,
-            api_base=app_config.semantic_embedding_api_base,
-            batch_size=app_config.semantic_embedding_batch_size,
-            request_concurrency=app_config.semantic_embedding_request_concurrency,
-            document_input_type=app_config.semantic_embedding_document_input_type,
-            query_input_type=app_config.semantic_embedding_query_input_type,
-            forward_dimensions=app_config.semantic_embedding_forward_dimensions,
-            **extra_kwargs,
-        )
-    else:
-        raise ValueError(f"Unsupported semantic embedding provider: {provider_name}")
+    resolved_threads, resolved_parallel = _resolve_fastembed_runtime_knobs(app_config)
+    # Trigger: cache_dir is resolved rather than passed through directly.
+    # Why: FastEmbed's own default caches to <system tmp>/fastembed_cache,
+    #      which disappears in sandboxed MCP runtimes (e.g. Codex CLI). See #741.
+    # Outcome: always pass an explicit, user-writable cache dir so the ONNX
+    #          model persists across runs.
+    extra_kwargs["cache_dir"] = _resolve_cache_dir(app_config)
+    if resolved_threads is not None:
+        extra_kwargs["threads"] = resolved_threads
+    if resolved_parallel is not None:
+        extra_kwargs["parallel"] = resolved_parallel
+
+    provider = FastEmbedEmbeddingProvider(
+        model_name=app_config.semantic_embedding_model,
+        batch_size=app_config.semantic_embedding_batch_size,
+        **extra_kwargs,
+    )
 
     document_prefix = normalize_embedding_prefix(app_config.semantic_embedding_document_prefix)
     query_prefix = normalize_embedding_prefix(app_config.semantic_embedding_query_prefix)
