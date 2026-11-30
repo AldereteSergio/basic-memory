@@ -25,6 +25,11 @@ review es la misma de siempre (`code-review-commits` / `code-review-working-tree
 **Los artefactos van a `work/`** (planes, runlogs, reviews) y **las conclusiones a `wiki/`** como
 zettels, con uzel. El repo usa el layout del template: `src/`, `tests/`, `spec/`, `work/`, `wiki/`.
 
+**Los comandos de build y test no viven acá: viven en el `justfile`.** `just test` (SQLite +
+Postgres), `just test-sqlite`, `just fast-test`, `just doctor`, `just check`, `just package-check`.
+Instalación y detalle en `README.md` y `CONTRIBUTING.md` de upstream. Esta página reemplaza la guía
+de agente del fork, no la referencia operativa del proyecto.
+
 ## Qué no hacemos
 
 **No le respondemos a la Consultora.** Ella abrió el equipo y dio el onboarding; a partir de acá,
