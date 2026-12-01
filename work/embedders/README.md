@@ -11,6 +11,9 @@ propio arnés lo exige: dos modelos ONNX en el mismo proceso contaminan cold-loa
 benchmark). Se midieron los dos modos: `vector` puro y `hybrid` (fusión FTS + vector, que es el
 camino de búsqueda que la casa usa por default cuando sqlite-vec está disponible).
 
+Este informe mide el corpus sintético del fork. La corrida sobre las notas reales de
+`vika-memoria` está en `README-casa.md`, y es la que manda para elegir modelo, corte y modo.
+
 Todo se corrió con el benchmark del repo, sin tocar `src/` ni `test-int/`. El parche externo
 `windows_bench_probe.py` (ver "Dos hallazgos del arnés") aporta solo el marcador `real_embedder` y
 un reemplazo de la métrica de almacenamiento.
